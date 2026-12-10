@@ -1,0 +1,55 @@
+<UserControl x:Class="FoodPOS.App.Vistas.Administracion.VistaUsuarios"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="340"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Lista -->
+        <DockPanel Margin="0,0,20,0">
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+                <TextBlock Text="Usuarios" Style="{StaticResource Titulo}" VerticalAlignment="Center"/>
+                <Button DockPanel.Dock="Right" Content="+ Nuevo usuario" Style="{StaticResource BotonPrimario}" Margin="0"
+                        HorizontalAlignment="Right" Click="Nuevo_Click"/>
+            </DockPanel>
+            <DataGrid x:Name="TablaUsuarios" Style="{StaticResource Tabla}" SelectionChanged="Tabla_SeleccionCambio">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Nombre" Binding="{Binding Nombre}" Width="*"/>
+                    <DataGridTextColumn Header="Rol" Binding="{Binding Rol}" Width="150"/>
+                    <DataGridCheckBoxColumn Header="Activo" Binding="{Binding Activo}" Width="80"/>
+                    <DataGridTextColumn Header="Alta" Binding="{Binding FechaCreacion, StringFormat=dd/MM/yyyy}" Width="110"/>
+                </DataGrid.Columns>
+            </DataGrid>
+        </DockPanel>
+
+        <!-- Formulario -->
+        <Border Grid.Column="1" Style="{StaticResource TarjetaBlanca}" VerticalAlignment="Top">
+            <StackPanel>
+                <TextBlock x:Name="TxtTituloFormulario" Text="Nuevo usuario" Style="{StaticResource Subtitulo}"/>
+
+                <TextBlock Text="Nombre" Style="{StaticResource Etiqueta}"/>
+                <TextBox x:Name="TxtNombre" Style="{StaticResource CampoTexto}" MaxLength="80"/>
+
+                <TextBlock Text="Rol" Style="{StaticResource Etiqueta}"/>
+                <ComboBox x:Name="ListaRoles" Style="{StaticResource CampoLista}"/>
+                <TextBlock x:Name="TxtDescripcionRol" Foreground="{StaticResource TextoGris}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"/>
+
+                <CheckBox x:Name="ChkActivo" Content="Activo (puede iniciar sesión)" Style="{StaticResource Casilla}" IsChecked="True"/>
+
+                <TextBlock x:Name="TxtEtiquetaPin" Text="PIN (4 a 6 dígitos)" Style="{StaticResource Etiqueta}"/>
+                <PasswordBox x:Name="CajaPin" Style="{StaticResource CampoPin}"/>
+                <TextBlock Text="Repite el PIN" Style="{StaticResource Etiqueta}"/>
+                <PasswordBox x:Name="CajaPinConfirmacion" Style="{StaticResource CampoPin}"/>
+
+                <TextBlock x:Name="TxtMensaje" Margin="0,14,0,0" TextWrapping="Wrap" FontSize="13"/>
+
+                <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                    <Button x:Name="BtnGuardar" Content="Guardar" Style="{StaticResource BotonPrimario}" Margin="0,0,8,0" Click="Guardar_Click"/>
+                    <Button Content="Limpiar" Style="{StaticResource BotonClaro}" Click="Nuevo_Click"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

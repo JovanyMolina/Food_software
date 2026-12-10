@@ -1,0 +1,183 @@
+<UserControl x:Class="FoodPOS.App.Vistas.Administracion.VistaProductos"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="380"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ===== Lista de productos ===== -->
+        <DockPanel Margin="0,0,20,0">
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                <TextBlock Text="Productos" Style="{StaticResource Titulo}" VerticalAlignment="Center"/>
+                <Button DockPanel.Dock="Right" Content="+ Nuevo producto" Style="{StaticResource BotonPrimario}" Margin="0"
+                        HorizontalAlignment="Right" Click="Nuevo_Click"/>
+            </DockPanel>
+
+            <!-- Filtros -->
+            <Grid DockPanel.Dock="Top" Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="200"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="TxtBuscar" Style="{StaticResource CampoTexto}" Margin="0,0,10,0" TextChanged="Buscar_Cambio"
+                         ToolTip="Buscar por nombre"/>
+                <TextBlock Text="Buscar por nombre..." IsHitTestVisible="False" Foreground="{StaticResource TextoGris}"
+                           Margin="12,0,0,0" VerticalAlignment="Center" FontSize="14" x:Name="TxtMarcaBuscar"/>
+                <ComboBox x:Name="FiltroCategorias" Grid.Column="1" Style="{StaticResource CampoLista}" DisplayMemberPath="Nombre"
+                          SelectionChanged="Filtro_Cambio"/>
+                <CheckBox x:Name="ChkInactivos" Grid.Column="2" Content="Inactivos" Style="{StaticResource Casilla}"
+                          Margin="12,0,0,0" VerticalAlignment="Center" Click="Filtro_Cambio"/>
+            </Grid>
+
+            <TextBlock DockPanel.Dock="Bottom" Foreground="{StaticResource TextoGris}" FontSize="12" Margin="0,8,0,0"
+                       Text="Las filas en rojo tienen inventario en o por debajo del mínimo."/>
+
+            <DataGrid x:Name="TablaProductos" Style="{StaticResource Tabla}" SelectionChanged="Tabla_SeleccionCambio">
+                <DataGrid.RowStyle>
+                    <Style TargetType="DataGridRow">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding StockBajo}" Value="True">
+                                <Setter Property="Background" Value="#FDECEC"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Activo}" Value="False">
+                                <Setter Property="Foreground" Value="#9CA3AF"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </DataGrid.RowStyle>
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Producto" Binding="{Binding Nombre}" Width="2*"/>
+                    <DataGridTextColumn Header="Categoría" Binding="{Binding Categoria}" Width="*"/>
+                    <DataGridTextColumn Header="Precio" Binding="{Binding Precio}" Width="100"/>
+                    <DataGridTextColumn Header="Inventario" Binding="{Binding Existencia}" Width="110"/>
+                    <DataGridTextColumn Header="Mínimo" Binding="{Binding Minimo}" Width="90"/>
+                </DataGrid.Columns>
+            </DataGrid>
+        </DockPanel>
+
+        <!-- ===== Formulario ===== -->
+        <Border Grid.Column="1" Style="{StaticResource TarjetaBlanca}" Padding="0">
+            <DockPanel>
+                <!-- Botones fijos abajo -->
+                <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource Borde}" BorderThickness="0,1,0,0" Padding="18,12">
+                    <StackPanel>
+                        <TextBlock x:Name="TxtMensaje" TextWrapping="Wrap" FontSize="13" Margin="0,0,0,8"/>
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="BtnGuardar" Content="Guardar" Style="{StaticResource BotonPrimario}" Margin="0,0,8,0" Click="Guardar_Click"/>
+                            <Button Content="Limpiar" Style="{StaticResource BotonClaro}" Click="Nuevo_Click"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="18">
+                        <TextBlock x:Name="TxtTituloFormulario" Text="Nuevo producto" Style="{StaticResource Subtitulo}"/>
+
+                        <TextBlock Text="Nombre" Style="{StaticResource Etiqueta}"/>
+                        <TextBox x:Name="TxtNombre" Style="{StaticResource CampoTexto}" MaxLength="100"/>
+
+                        <TextBlock Text="Categoría" Style="{StaticResource Etiqueta}"/>
+                        <ComboBox x:Name="ListaCategorias" Style="{StaticResource CampoLista}" DisplayMemberPath="Nombre" SelectedValuePath="Id"/>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Precio (con IVA)" Style="{StaticResource Etiqueta}"/>
+                                <TextBox x:Name="TxtPrecio" Style="{StaticResource CampoTexto}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="IVA" Style="{StaticResource Etiqueta}"/>
+                                <ComboBox x:Name="ListaIva" Style="{StaticResource CampoLista}" SelectedIndex="0">
+                                    <ComboBoxItem Content="16 %" Tag="0.16"/>
+                                    <ComboBoxItem Content="8 % (frontera)" Tag="0.08"/>
+                                    <ComboBoxItem Content="0 % / exento" Tag="0"/>
+                                </ComboBox>
+                            </StackPanel>
+                        </Grid>
+
+                        <CheckBox x:Name="ChkActivo" Content="Activo (se puede vender)" Style="{StaticResource Casilla}" IsChecked="True"/>
+
+                        <!-- ===== Inventario ===== -->
+                        <Border Background="{StaticResource FondoClaro}" CornerRadius="8" Padding="12" Margin="0,16,0,0">
+                            <StackPanel>
+                                <CheckBox x:Name="ChkControlarInventario" Style="{StaticResource Casilla}" Margin="0" FontWeight="SemiBold"
+                                          Content="Controlar inventario de este producto"
+                                          Checked="ControlarInventario_Cambio" Unchecked="ControlarInventario_Cambio"/>
+                                <TextBlock Foreground="{StaticResource TextoGris}" FontSize="12" TextWrapping="Wrap" Margin="22,4,0,0"
+                                           Text="Actívalo en refrescos, cervezas, postres comprados, etc. Cada venta descontará la existencia y avisará cuando se esté acabando."/>
+
+                                <StackPanel x:Name="PanelInventario" Visibility="Collapsed" Margin="0,8,0,0">
+                                    <!-- Al activar la casilla: cuánto hay hoy -->
+                                    <StackPanel x:Name="PanelExistenciaInicial">
+                                        <TextBlock Text="Existencia actual (lo que tienes hoy)" Style="{StaticResource Etiqueta}"/>
+                                        <TextBox x:Name="TxtExistenciaInicial" Style="{StaticResource CampoTexto}" Text="0"/>
+                                    </StackPanel>
+
+                                    <!-- Producto que ya controla inventario: existencia y movimientos -->
+                                    <StackPanel x:Name="PanelExistenciaActual">
+                                        <TextBlock Text="Existencia" Style="{StaticResource Etiqueta}"/>
+                                        <TextBlock x:Name="TxtExistenciaActual" FontSize="26" FontWeight="SemiBold" Foreground="{StaticResource TextoOscuro}"/>
+                                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                            <Button Content="+ Entrada" Style="{StaticResource BotonClaro}" Click="Entrada_Click"
+                                                    ToolTip="Registrar una compra o surtido"/>
+                                            <Button Content="Ajustar conteo" Style="{StaticResource BotonClaro}" Click="Ajuste_Click"
+                                                    ToolTip="Corregir la existencia después de contar físicamente"/>
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="12"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="Avisar cuando queden" Style="{StaticResource Etiqueta}"/>
+                                            <TextBox x:Name="TxtStockMinimo" Style="{StaticResource CampoTexto}" Text="0"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Unidad" Style="{StaticResource Etiqueta}"/>
+                                            <ComboBox x:Name="ListaUnidades" Style="{StaticResource CampoLista}" IsEditable="True" Text="pza"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- ===== Modificadores ===== -->
+                        <TextBlock Text="Modificadores" Style="{StaticResource Subtitulo}" Margin="0,18,0,2"/>
+                        <TextBlock Foreground="{StaticResource TextoGris}" FontSize="12" TextWrapping="Wrap"
+                                   Text="Opciones al pedir, por ejemplo: &quot;Sin cebolla&quot; ($0) o &quot;Extra queso&quot; ($15)."/>
+                        <ItemsControl x:Name="ListaModificadores" Margin="0,8,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,0,0,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="80"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox Text="{Binding Nombre, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CampoTexto}" Margin="0,0,6,0"/>
+                                        <TextBox Grid.Column="1" Text="{Binding PrecioExtra, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CampoTexto}"
+                                                 ToolTip="Precio extra"/>
+                                        <Button Grid.Column="2" Content="✕" Style="{StaticResource BotonClaro}" Margin="6,0,0,0"
+                                                ToolTip="Quitar" Click="QuitarModificador_Click"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Content="+ Agregar modificador" Style="{StaticResource BotonClaro}" HorizontalAlignment="Left"
+                                Margin="0,4,0,0" Click="AgregarModificador_Click"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

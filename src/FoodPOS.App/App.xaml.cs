@@ -1,0 +1,101 @@
+using System.Windows;
+using FoodPOS.App.Vistas;
+using FoodPOS.Data;
+using FoodPOS.Data.Servicios;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+
+namespace FoodPOS.App;
+
+// "App" y "OnStartup" son nombres fijos de WPF.
+public partial class App : Application
+{
+    /// <summary>Contenedor de servicios: de aquí cada ventana pide lo que necesita.</summary>
+    public static IServiceProvider Servicios { get; private set; } = null!;
+
+    protected override async void OnStartup(StartupEventArgs argumentos)
+    {
+        base.OnStartup(argumentos);
+
+        var aplicacion = Host.CreateDefaultBuilder()
+            .UseContentRoot(AppContext.BaseDirectory)
+            .ConfigureAppConfiguration(configuracion =>
+            {
+                // appsettings.Local.json (opcional) sobrescribe la conexión en cada PC sin tocar el archivo base.
+                configuracion.AddJsonFile("appsettings.Local.json", optional: true);
+            })
+            .ConfigureServices((contexto, servicios) =>
+            {
+                var cadenaConexion = contexto.Configuration["BaseDeDatos:Conexion"]
+                    ?? throw new InvalidOperationException("Falta BaseDeDatos:Conexion en appsettings.json");
+                servicios.AddDbContextFactory<ContextoPos>(opciones => BaseDatosPos.Configurar(opciones, cadenaConexion));
+                servicios.AddSingleton<ServicioAutenticacion>();
+                servicios.AddSingleton<ServicioTerminales>();
+                servicios.AddSingleton<ServicioInventario>();
+                servicios.AddSingleton<ServicioUsuarios>();
+                servicios.AddSingleton<ServicioCatalogo>();
+                servicios.AddSingleton<ServicioMesas>();
+            })
+            .Build();
+
+        Servicios = aplicacion.Services;
+        var configuracionApp = Servicios.GetRequiredService<IConfiguration>();
+
+        try
+        {
+            var fabrica = Servicios.GetRequiredService<IDbContextFactory<ContextoPos>>();
+            await using (var bd = await fabrica.CreateDbContextAsync())
+            {
+                if (configuracionApp.GetValue("BaseDeDatos:AplicarMigraciones", false))
+                    await bd.Database.MigrateAsync();
+                else if (!await bd.Database.CanConnectAsync())
+                    throw new InvalidOperationException("No se pudo conectar al servidor de base de datos.");
+            }
+
+            var nombreTerminal = configuracionApp["Terminal:Nombre"];
+            if (string.IsNullOrWhiteSpace(nombreTerminal)) nombreTerminal = Environment.MachineName;
+            Sesion.Terminal = await Servicios.GetRequiredService<ServicioTerminales>().RegistrarAsync(nombreTerminal);
+        }
+        catch (Exception error)
+        {
+            MessageBox.Show(
+                "No se pudo conectar a la base de datos PostgreSQL.\n\n" +
+                "Revisa que el servidor (o Docker) esté encendido y que la conexión en appsettings.Local.json sea correcta " +
+                "(IP del servidor, usuario y contraseña).\n\nDetalle: " + error.GetBaseException().Message,
+                "FoodPOS", MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown(1);
+            return;
+        }
+
+        var autenticacion = Servicios.GetRequiredService<ServicioAutenticacion>();
+        if (!await autenticacion.HayUsuariosAsync())
+        {
+            var ventanaCrearAdmin = new VentanaCrearAdmin();
+            if (ventanaCrearAdmin.ShowDialog() != true)
+            {
+                Shutdown(0);
+                return;
+            }
+        }
+
+        MostrarInicioSesion();
+    }
+
+    public static void MostrarInicioSesion()
+    {
+        Sesion.Usuario = null;
+        var ventanaInicio = new VentanaInicioSesion();
+        if (ventanaInicio.ShowDialog() == true && Sesion.Usuario is not null)
+        {
+            var ventanaPrincipal = new VentanaPrincipal();
+            Current.MainWindow = ventanaPrincipal;
+            ventanaPrincipal.Show();
+        }
+        else
+        {
+            Current.Shutdown(0);
+        }
+    }
+}

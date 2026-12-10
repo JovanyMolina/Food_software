@@ -1,0 +1,7 @@
+bin/
+obj/
+.vs/
+*.user
+*.suo
+# Configuración local con contraseñas de cada PC
+src/FoodPOS.App/appsettings.Local.json

@@ -1,0 +1,78 @@
+<Window x:Class="FoodPOS.App.Vistas.VentanaPrincipal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="FoodPOS" Width="1280" Height="760" MinWidth="1100" MinHeight="650" WindowState="Maximized"
+        WindowStartupLocation="CenterScreen" Background="{StaticResource FondoClaro}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="60"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="210"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="300"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ===== Barra superior ===== -->
+        <Border Grid.ColumnSpan="3" Background="{StaticResource Fondo}">
+            <DockPanel Margin="20,0" LastChildFill="False">
+                <TextBlock Text="FoodPOS" FontSize="22" FontWeight="Bold" Foreground="{StaticResource Acento}" VerticalAlignment="Center"/>
+                <TextBlock x:Name="TxtUsuario" Margin="24,0,0,0" FontSize="15" Foreground="{StaticResource Texto}" VerticalAlignment="Center"/>
+                <Button DockPanel.Dock="Right" Content="Cerrar sesión" Height="38" Margin="0"
+                        Style="{StaticResource BotonSecundario}" Click="CerrarSesion_Click"/>
+                <TextBlock x:Name="TxtTerminal" DockPanel.Dock="Right" Margin="0,0,16,0" FontSize="13"
+                           Foreground="{StaticResource TextoSuave}" VerticalAlignment="Center"/>
+                <Border x:Name="InsigniaAlertas" DockPanel.Dock="Right" Background="{StaticResource Alerta}" CornerRadius="11"
+                        Padding="10,3" Margin="0,0,16,0" VerticalAlignment="Center" Visibility="Collapsed">
+                    <TextBlock x:Name="TxtContadorAlertas" Foreground="White" FontSize="13" FontWeight="SemiBold"/>
+                </Border>
+            </DockPanel>
+        </Border>
+
+        <!-- ===== Menú lateral ===== -->
+        <Border Grid.Row="1" Background="{StaticResource Panel}">
+            <StackPanel Margin="0,14,0,0">
+                <RadioButton x:Name="MenuInicio" Content="Inicio" Style="{StaticResource BotonMenu}" GroupName="Menu"
+                             IsChecked="True" Checked="Menu_Seleccionado"/>
+
+                <StackPanel x:Name="SeccionAdministracion">
+                    <TextBlock Text="ADMINISTRACIÓN" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextoSuave}"
+                               Margin="22,18,0,6"/>
+                    <RadioButton x:Name="MenuProductos" Content="Productos" Style="{StaticResource BotonMenu}" GroupName="Menu" Checked="Menu_Seleccionado"/>
+                    <RadioButton x:Name="MenuCategorias" Content="Categorías" Style="{StaticResource BotonMenu}" GroupName="Menu" Checked="Menu_Seleccionado"/>
+                    <RadioButton x:Name="MenuMesas" Content="Mesas" Style="{StaticResource BotonMenu}" GroupName="Menu" Checked="Menu_Seleccionado"/>
+                    <RadioButton x:Name="MenuUsuarios" Content="Usuarios" Style="{StaticResource BotonMenu}" GroupName="Menu" Checked="Menu_Seleccionado"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- ===== Zona de trabajo: aquí se carga cada pantalla ===== -->
+        <ContentControl x:Name="ContenidoPrincipal" Grid.Row="1" Grid.Column="1" Margin="20"/>
+
+        <!-- ===== Alertas de inventario (las ven todas las PCs) ===== -->
+        <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource TarjetaBlanca}" Margin="0,20,20,20" Padding="14">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="Alertas de inventario" Style="{StaticResource Subtitulo}"/>
+                <TextBlock x:Name="TxtSinAlertas" DockPanel.Dock="Top" Text="Sin alertas. Todo en orden."
+                           Foreground="{StaticResource TextoGris}" TextWrapping="Wrap"/>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <ItemsControl x:Name="ListaAlertas">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderBrush="{StaticResource Alerta}" BorderThickness="3,0,0,0" Padding="10,8"
+                                        Margin="0,0,0,8" Background="#FDECEC" CornerRadius="4">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" Foreground="{StaticResource TextoOscuro}" FontSize="13"/>
+                                        <Button Content="Visto" HorizontalAlignment="Right" Margin="0,6,0,0" MinHeight="28" FontSize="12"
+                                                Padding="12,2" Tag="{Binding Id}" Style="{StaticResource BotonClaro}" Click="AlertaVista_Click"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

@@ -1,0 +1,43 @@
+<Window x:Class="FoodPOS.App.Vistas.VentanaInicioSesion"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="FoodPOS - Iniciar sesión" Width="420" Height="640"
+        WindowStartupLocation="CenterScreen" ResizeMode="NoResize"
+        Background="{StaticResource Fondo}" KeyDown="Ventana_TeclaPresionada">
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel>
+            <TextBlock Text="FoodPOS" FontSize="32" FontWeight="Bold" Foreground="{StaticResource Acento}" HorizontalAlignment="Center"/>
+            <TextBlock x:Name="TxtTerminal" FontSize="13" Foreground="{StaticResource TextoSuave}" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+        </StackPanel>
+
+        <PasswordBox x:Name="CajaPin" Grid.Row="1" Margin="6,24,6,6" Height="56" FontSize="30"
+                     HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                     MaxLength="6" PasswordChar="●" Background="{StaticResource Panel}"
+                     Foreground="{StaticResource Texto}" BorderThickness="0"/>
+
+        <TextBlock x:Name="TxtError" Grid.Row="2" Foreground="{StaticResource Alerta}" FontSize="14"
+                   HorizontalAlignment="Center" Margin="0,4" MinHeight="20" TextWrapping="Wrap"/>
+
+        <UniformGrid Grid.Row="3" Columns="3" Rows="4">
+            <Button Content="1" Style="{StaticResource BotonTecla}" Click="Digito_Click"/>
+            <Button Content="2" Style="{StaticResource BotonTecla}" Click="Digito_Click"/>
+            <Button Content="3" Style="{StaticResource BotonTecla}" Click="Digito_Click"/>
+            <Button Content="4" Style="{StaticResource BotonTecla}" Click="Digito_Click"/>
+            <Button Content="5" Style="{StaticResource BotonTecla}" Click="Digito_Click"/>
+            <Button Content="6" Style="{StaticResource BotonTecla}" Click="Digito_Click"/>
+            <Button Content="7" Style="{StaticResource BotonTecla}" Click="Digito_Click"/>
+            <Button Content="8" Style="{StaticResource BotonTecla}" Click="Digito_Click"/>
+            <Button Content="9" Style="{StaticResource BotonTecla}" Click="Digito_Click"/>
+            <Button Content="Borrar" Style="{StaticResource BotonSecundario}" Click="Borrar_Click"/>
+            <Button Content="0" Style="{StaticResource BotonTecla}" Click="Digito_Click"/>
+            <Button x:Name="BtnEntrar" Content="Entrar" Style="{StaticResource BotonPrimario}" Click="Entrar_Click"/>
+        </UniformGrid>
+    </Grid>
+</Window>
