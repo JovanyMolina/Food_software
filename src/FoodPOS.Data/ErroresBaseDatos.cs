@@ -21,6 +21,7 @@ public static class ErroresBaseDatos
                 PostgresErrorCodes.UniqueViolation => "Ya existe un registro con ese nombre.",
                 PostgresErrorCodes.ForeignKeyViolation => "No se puede: este registro está en uso por otros datos.",
                 PostgresErrorCodes.CheckViolation => "Hay un valor no permitido (por ejemplo, un precio negativo).",
+                PostgresErrorCodes.StringDataRightTruncation => "Uno de los textos es demasiado largo.",
                 _ => "Error de base de datos: " + errorPostgres.MessageText,
             };
         }

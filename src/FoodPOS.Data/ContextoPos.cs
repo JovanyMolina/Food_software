@@ -131,11 +131,16 @@ public class ContextoPos : DbContext
         {
             tabla.Property(c => c.Nombre).HasMaxLength(40).IsRequired();
             tabla.HasIndex(c => c.Nombre).IsUnique();
+            // Cada PC (terminal) puede tener como máximo una caja asignada.
+            tabla.HasIndex(c => c.TerminalId).IsUnique().HasDatabaseName("ux_cajas_una_por_terminal");
+            tabla.HasOne(c => c.Terminal).WithMany().HasForeignKey(c => c.TerminalId).OnDelete(DeleteBehavior.SetNull);
         });
 
         modelo.Entity<SesionCaja>(tabla =>
         {
             tabla.Property(s => s.VersionFila).IsRowVersion();
+            tabla.Property(s => s.Observaciones).HasMaxLength(300);
+            tabla.HasIndex(s => s.FechaApertura);
             tabla.HasOne(s => s.UsuarioApertura).WithMany().HasForeignKey(s => s.UsuarioAperturaId).OnDelete(DeleteBehavior.Restrict);
             tabla.HasOne(s => s.UsuarioCierre).WithMany().HasForeignKey(s => s.UsuarioCierreId).OnDelete(DeleteBehavior.Restrict);
             tabla.HasOne(s => s.Caja).WithMany().HasForeignKey(s => s.CajaId).OnDelete(DeleteBehavior.Restrict);

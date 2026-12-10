@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using FoodPOS.App.Vistas.Administracion;
+using FoodPOS.App.Vistas.Cobro;
 using FoodPOS.Data.Servicios;
 using FoodPOS.Domain;
 using Microsoft.Extensions.DependencyInjection;
@@ -27,6 +28,8 @@ public partial class VentanaPrincipal : Window
 
         // Solo el Administrador ve el menú de administración.
         SeccionAdministracion.Visibility = usuario.Rol == RolUsuario.Administrador ? Visibility.Visible : Visibility.Collapsed;
+        // La caja la manejan el Administrador y el Cajero; el Mesero no cobra.
+        MenuCaja.Visibility = usuario.Rol == RolUsuario.Mesero ? Visibility.Collapsed : Visibility.Visible;
 
         // Cada PC revisa periódicamente las alertas que generan las ventas de todas las PCs.
         _temporizadorAlertas.Tick += async (_, _) => await CargarAlertasAsync();
@@ -54,6 +57,9 @@ public partial class VentanaPrincipal : Window
         // Se crea una pantalla nueva cada vez, así siempre muestra datos frescos de la BD.
         ContenidoPrincipal.Content = opcion.Name switch
         {
+            nameof(MenuCaja) => new VistaCaja(),
+            nameof(MenuCajas) => new VistaCajas(),
+            nameof(MenuCortes) => new VistaCortes(),
             nameof(MenuProductos) => new VistaProductos(),
             nameof(MenuCategorias) => new VistaCategorias(),
             nameof(MenuMesas) => new VistaMesas(),

@@ -30,7 +30,10 @@ public class SesionCaja
     public DateTime? FechaCierre { get; set; }
     public decimal? EfectivoEsperado { get; set; }
     public decimal? EfectivoContado { get; set; }
+    /// <summary>Contado − Esperado. Positivo = sobrante, negativo = faltante.</summary>
     public decimal? Diferencia { get; set; }
+    /// <summary>Comentarios del cajero al cerrar (por ejemplo, por qué hubo faltante).</summary>
+    public string? Observaciones { get; set; }
 
     public EstadoSesionCaja Estado { get; set; } = EstadoSesionCaja.Abierta;
 

@@ -1,7 +1,7 @@
 <Window x:Class="FoodPOS.App.Vistas.VentanaCrearAdmin"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="FoodPOS - Primer uso" Width="460" Height="460"
+        Title="FoodPOS - Primer uso" Width="460" Height="501"
         WindowStartupLocation="CenterScreen" ResizeMode="NoResize"
         Background="{StaticResource Fondo}">
     <StackPanel Margin="28">

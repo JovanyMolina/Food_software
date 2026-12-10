@@ -24,6 +24,7 @@ public class BaseDatosPruebas : IAsyncLifetime
     public ServicioUsuarios Usuarios { get; }
     public ServicioAutenticacion Autenticacion { get; }
     public ServicioMesas Mesas { get; }
+    public ServicioCaja Caja { get; }
 
     private static int _contador;
 
@@ -40,6 +41,7 @@ public class BaseDatosPruebas : IAsyncLifetime
         Usuarios = new ServicioUsuarios(Fabrica);
         Autenticacion = new ServicioAutenticacion(Fabrica);
         Mesas = new ServicioMesas(Fabrica);
+        Caja = new ServicioCaja(Fabrica);
     }
 
     public async Task InitializeAsync()
@@ -59,12 +61,21 @@ public class BaseDatosPruebas : IAsyncLifetime
     /// <summary>Texto único para que cada prueba use nombres que no choquen con otras.</summary>
     public static string Unico(string prefijo)
     {
-        var texto = $"{prefijo} {Interlocked.Increment(ref _contador)}-{Guid.NewGuid():N}";
-        return texto[..Math.Min(60, texto.Length)];
+        // Corto (cabe en campos de 40 caracteres) pero sin repetirse.
+        return $"{prefijo} {Interlocked.Increment(ref _contador)}-{Guid.NewGuid().ToString("N")[..8]}";
     }
 
     /// <summary>PIN de 6 dígitos que no se repite durante la corrida.</summary>
     public static string PinUnico() => (100000 + Interlocked.Increment(ref _contador) * 7 % 899999).ToString();
+
+    private Usuario? _cajeroCompartido;
+
+    /// <summary>
+    /// Un solo cajero para las pruebas de caja. Crear muchos usuarios hace lento el inicio de sesión
+    /// porque cada PIN se compara (con BCrypt) contra todos los usuarios activos.
+    /// </summary>
+    public async Task<Usuario> ObtenerCajeroCompartidoAsync() =>
+        _cajeroCompartido ??= await Usuarios.CrearUsuarioAsync(Unico("Cajero"), PinUnico(), FoodPOS.Domain.RolUsuario.Cajero, null);
 
     public async Task<Categoria> CrearCategoriaAsync() =>
         await Catalogo.GuardarCategoriaAsync(0, Unico("Categoría"), 0, true, null);

@@ -69,6 +69,7 @@ Crea `appsettings.Local.json` junto a `FoodPOS.exe` (en desarrollo: `src/FoodPOS
 - `Host`: usa `localhost` en el servidor y la IP del servidor en las demás PCs.
 - `Terminal:Nombre`: si se deja vacío, se usa el nombre de Windows de la PC.
 - `AplicarMigraciones`: ponlo en `true` **solo en el servidor**. Así, al actualizar la app, solo esa PC modifica las tablas.
+- **Caja**: cada PC que cobra necesita su caja. La primera vez que el administrador entra a **Caja** en esa PC, puede crearla ahí mismo. También se puede asignar desde **Administración → Cajas**. Una PC solo puede tener una caja. Las PCs de meseros no la necesitan.
 
 ## 3. Ejecutar (desarrollo)
 

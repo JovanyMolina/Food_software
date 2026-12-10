@@ -187,7 +187,8 @@ namespace FoodPOS.Data.Migraciones
                         .HasDatabaseName("ix_cajas_nombre");
 
                     b.HasIndex("TerminalId")
-                        .HasDatabaseName("ix_cajas_terminal_id");
+                        .IsUnique()
+                        .HasDatabaseName("ux_cajas_una_por_terminal");
 
                     b.ToTable("cajas", (string)null);
                 });
@@ -877,6 +878,11 @@ namespace FoodPOS.Data.Migraciones
                         .HasColumnType("numeric(12,2)")
                         .HasColumnName("fondo_inicial");
 
+                    b.Property<string>("Observaciones")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("observaciones");
+
                     b.Property<int>("UsuarioAperturaId")
                         .HasColumnType("integer")
                         .HasColumnName("usuario_apertura_id");
@@ -898,6 +904,9 @@ namespace FoodPOS.Data.Migraciones
                         .IsUnique()
                         .HasDatabaseName("ux_sesiones_caja_una_abierta")
                         .HasFilter("estado = 'Abierta'");
+
+                    b.HasIndex("FechaApertura")
+                        .HasDatabaseName("ix_sesiones_caja_fecha_apertura");
 
                     b.HasIndex("UsuarioAperturaId")
                         .HasDatabaseName("ix_sesiones_caja_usuario_apertura_id");
@@ -1043,6 +1052,7 @@ namespace FoodPOS.Data.Migraciones
                     b.HasOne("FoodPOS.Domain.Entidades.Terminal", "Terminal")
                         .WithMany()
                         .HasForeignKey("TerminalId")
+                        .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_cajas_terminales_terminal_id");
 
                     b.Navigation("Terminal");

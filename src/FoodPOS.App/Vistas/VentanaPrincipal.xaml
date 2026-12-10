@@ -35,6 +35,7 @@
             <StackPanel Margin="0,14,0,0">
                 <RadioButton x:Name="MenuInicio" Content="Inicio" Style="{StaticResource BotonMenu}" GroupName="Menu"
                              IsChecked="True" Checked="Menu_Seleccionado"/>
+                <RadioButton x:Name="MenuCaja" Content="Caja" Style="{StaticResource BotonMenu}" GroupName="Menu" Checked="Menu_Seleccionado"/>
 
                 <StackPanel x:Name="SeccionAdministracion">
                     <TextBlock Text="ADMINISTRACIÓN" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextoSuave}"
@@ -43,6 +44,8 @@
                     <RadioButton x:Name="MenuCategorias" Content="Categorías" Style="{StaticResource BotonMenu}" GroupName="Menu" Checked="Menu_Seleccionado"/>
                     <RadioButton x:Name="MenuMesas" Content="Mesas" Style="{StaticResource BotonMenu}" GroupName="Menu" Checked="Menu_Seleccionado"/>
                     <RadioButton x:Name="MenuUsuarios" Content="Usuarios" Style="{StaticResource BotonMenu}" GroupName="Menu" Checked="Menu_Seleccionado"/>
+                    <RadioButton x:Name="MenuCajas" Content="Cajas" Style="{StaticResource BotonMenu}" GroupName="Menu" Checked="Menu_Seleccionado"/>
+                    <RadioButton x:Name="MenuCortes" Content="Historial de cortes" Style="{StaticResource BotonMenu}" GroupName="Menu" Checked="Menu_Seleccionado"/>
                 </StackPanel>
             </StackPanel>
         </Border>

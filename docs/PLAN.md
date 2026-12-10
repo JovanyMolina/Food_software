@@ -49,7 +49,7 @@ conectadas a un servidor **PostgreSQL** dentro del mismo local.
 |---|---|---|
 | 1 | Base: solución, PostgreSQL, migraciones, terminales, usuarios, login con PIN, alertas visibles | ✅ Hecho |
 | 2 | Catálogo: categorías, productos (con casilla de inventario), modificadores, mesas, usuarios + pruebas automáticas | ✅ Hecho |
-| 3 | Caja: apertura con fondo, entradas y retiros, Corte X, Corte Z con arqueo por denominaciones | Pendiente |
+| 3 | Caja: una caja por PC, apertura con fondo, entradas y retiros con motivo, Corte X, Corte Z con arqueo a ciegas por denominaciones, historial de cortes | ✅ Hecho |
 | 4 | Ventas: pedidos por mesa, para llevar y domicilio; cobro con pagos mixtos; cancelaciones autorizadas | Pendiente |
 | 5 | Impresión ESC/POS: ticket, comanda a cocina, reporte de corte, apertura del cajón | Pendiente |
 | 6 | Reportes y respaldos automáticos (`pg_dump` programado) | Pendiente |

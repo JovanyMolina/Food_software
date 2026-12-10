@@ -10,7 +10,7 @@
         <TextBlock x:Name="TxtEtiquetaCantidad" Text="Cantidad" Style="{StaticResource Etiqueta}"/>
         <TextBox x:Name="TxtCantidad" Style="{StaticResource CampoTexto}" FontSize="20"/>
 
-        <TextBlock Text="Nota (opcional: proveedor, factura, motivo...)" Style="{StaticResource Etiqueta}"/>
+        <TextBlock x:Name="TxtEtiquetaNota" Text="Nota (opcional: proveedor, factura, motivo...)" Style="{StaticResource Etiqueta}"/>
         <TextBox x:Name="TxtNota" Style="{StaticResource CampoTexto}" MaxLength="100"/>
 
         <TextBlock x:Name="TxtError" Foreground="{StaticResource Alerta}" Margin="0,10,0,0" TextWrapping="Wrap"/>
