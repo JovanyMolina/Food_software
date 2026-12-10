@@ -5,7 +5,7 @@ using FoodPOS.Domain.Entidades;
 namespace FoodPOS.Data.Impresion;
 
 /// <summary>Datos del cobro que solo se conocen en ese momento (el cambio no se guarda en la BD).</summary>
-public record DatosCobroTicket(string Cajero, decimal Recibido, decimal Cambio, decimal EfectivoRecibido);
+public record DatosCobroTicket(string Cajero, decimal Recibido, decimal Cambio, decimal EfectivoRecibido, bool Reimpresion = false);
 
 /// <summary>Arma los documentos que se imprimen. No sabe nada de impresoras: solo del contenido.</summary>
 public static class Plantillas
@@ -38,11 +38,17 @@ public static class Plantillas
                .Texto("No es comprobante de pago").Alinear(Alineacion.Izquierda);
             doc.Separador();
         }
+        else if (cobro.Reimpresion)
+        {
+            doc.Alinear(Alineacion.Centro).Negrita(true).Texto("*** REIMPRESIÓN ***").Negrita(false)
+               .Texto($"Impreso: {FechaLocal(DateTime.UtcNow)}").Alinear(Alineacion.Izquierda);
+            doc.Separador();
+        }
 
         doc.Columnas($"Folio: {pedido.Folio}", FechaLocal(cobro is null ? DateTime.UtcNow : pedido.FechaCierre ?? DateTime.UtcNow));
         if (pedido.Mesero is null) doc.Texto(Destino(pedido));
         else doc.Columnas(Destino(pedido), $"Atendió: {pedido.Mesero.Nombre}");
-        if (cobro is not null) doc.Texto($"Cobró: {cobro.Cajero}");
+        if (cobro is not null) doc.Texto(cobro.Reimpresion ? $"Reimprimió: {cobro.Cajero}" : $"Cobró: {cobro.Cajero}");
         if (pedido.NombreCliente is not null) doc.Texto($"Cliente: {pedido.NombreCliente}");
         if (pedido.Tipo == TipoPedido.Domicilio)
         {
@@ -76,7 +82,8 @@ public static class Plantillas
                 var nombre = pago.FormaPago == FormaPago.Tarjeta ? "Tarjeta" : "Transferencia";
                 doc.Columnas(pago.Referencia is null ? nombre : $"{nombre} ({pago.Referencia})", Dinero(pago.Monto));
             }
-            doc.Negrita(true).Columnas("Cambio", Dinero(cobro.Cambio)).Negrita(false);
+            // En la reimpresión no se conoce el cambio que se dio (solo se guarda lo aplicado al total).
+            if (!cobro.Reimpresion) doc.Negrita(true).Columnas("Cambio", Dinero(cobro.Cambio)).Negrita(false);
         }
         else
         {

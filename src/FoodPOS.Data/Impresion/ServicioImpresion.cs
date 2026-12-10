@@ -43,6 +43,35 @@ public class ServicioImpresion
         return true;
     }
 
+    /// <summary>Copia de un ticket ya cobrado, marcada como REIMPRESIÓN. No abre el cajón.</summary>
+    public async Task<(DocumentoTicket Documento, bool Impreso)> ReimprimirTicketAsync(int pedidoId, int terminalId, string usuario, int usuarioId)
+    {
+        var (documento, pedido, configuracion) = await ArmarReimpresionAsync(pedidoId, terminalId, usuario);
+        if (!configuracion.Ticket.Configurado) return (documento, false);
+
+        await EnviadorImpresion.EnviarAsync(configuracion.Ticket, documento, $"Reimpresion {pedido.Folio}");
+        await using var bd = await _fabrica.CreateDbContextAsync();
+        bd.Bitacoras.Add(new Bitacora { UsuarioId = usuarioId, TerminalId = terminalId, Accion = "ReimprimirTicket", Detalle = $"Folio {pedido.Folio}" });
+        await bd.SaveChangesAsync();
+        return (documento, true);
+    }
+
+    /// <summary>Cómo saldría la reimpresión, sin mandarla a la impresora (para verla en pantalla).</summary>
+    public async Task<DocumentoTicket> VistaPreviaReimpresionAsync(int pedidoId, int terminalId, string usuario) =>
+        (await ArmarReimpresionAsync(pedidoId, terminalId, usuario)).Documento;
+
+    private async Task<(DocumentoTicket Documento, Pedido Pedido, ConfiguracionImpresion Configuracion)> ArmarReimpresionAsync(
+        int pedidoId, int terminalId, string usuario)
+    {
+        var configuracion = await _configuracion.ObtenerImpresionAsync(terminalId);
+        var pedido = await ObtenerAsync(pedidoId);
+        if (pedido.Estado != EstadoPedido.Pagado) throw new InvalidOperationException("Solo se reimprimen tickets cobrados.");
+
+        var efectivo = pedido.Pagos.Where(p => p.FormaPago == FormaPago.Efectivo).Sum(p => p.Monto);
+        var cobro = new DatosCobroTicket(usuario, pedido.Pagos.Sum(p => p.Monto), 0, efectivo, Reimpresion: true);
+        return (Plantillas.Ticket(pedido, await _configuracion.ObtenerNegocioAsync(), configuracion, cobro), pedido, configuracion);
+    }
+
     /// <summary>La "cuenta" para llevar a la mesa antes de cobrar.</summary>
     public async Task<bool> ImprimirCuentaAsync(int pedidoId, int terminalId)
     {

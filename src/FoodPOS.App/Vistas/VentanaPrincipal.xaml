@@ -37,6 +37,7 @@
                              IsChecked="True" Checked="Menu_Seleccionado"/>
                 <RadioButton x:Name="MenuVentas" Content="Ventas" Style="{StaticResource BotonMenu}" GroupName="Menu" Checked="Menu_Seleccionado"/>
                 <RadioButton x:Name="MenuCaja" Content="Caja" Style="{StaticResource BotonMenu}" GroupName="Menu" Checked="Menu_Seleccionado"/>
+                <RadioButton x:Name="MenuTickets" Content="Tickets" Style="{StaticResource BotonMenu}" GroupName="Menu" Checked="Menu_Seleccionado"/>
 
                 <StackPanel x:Name="SeccionAdministracion">
                     <TextBlock Text="ADMINISTRACIÓN" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextoSuave}"
@@ -46,8 +47,10 @@
                     <RadioButton x:Name="MenuMesas" Content="Mesas" Style="{StaticResource BotonMenu}" GroupName="Menu" Checked="Menu_Seleccionado"/>
                     <RadioButton x:Name="MenuUsuarios" Content="Usuarios" Style="{StaticResource BotonMenu}" GroupName="Menu" Checked="Menu_Seleccionado"/>
                     <RadioButton x:Name="MenuCajas" Content="Cajas" Style="{StaticResource BotonMenu}" GroupName="Menu" Checked="Menu_Seleccionado"/>
+                    <RadioButton x:Name="MenuReportes" Content="Reportes de ventas" Style="{StaticResource BotonMenu}" GroupName="Menu" Checked="Menu_Seleccionado"/>
                     <RadioButton x:Name="MenuCortes" Content="Historial de cortes" Style="{StaticResource BotonMenu}" GroupName="Menu" Checked="Menu_Seleccionado"/>
                     <RadioButton x:Name="MenuImpresion" Content="Impresoras y ticket" Style="{StaticResource BotonMenu}" GroupName="Menu" Checked="Menu_Seleccionado"/>
+                    <RadioButton x:Name="MenuRespaldos" Content="Respaldos" Style="{StaticResource BotonMenu}" GroupName="Menu" Checked="Menu_Seleccionado"/>
                 </StackPanel>
             </StackPanel>
         </Border>

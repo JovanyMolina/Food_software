@@ -156,6 +156,34 @@
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
 
+        <!-- Botones tipo pestaña en la zona clara (para elegir qué desglose ver) -->
+        <Style x:Key="Pestana" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="{StaticResource TextoOscuro}"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="b" Background="{StaticResource Tarjeta}" BorderBrush="{StaticResource Borde}"
+                                BorderThickness="1" CornerRadius="16" Padding="14,6">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Acento}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="{StaticResource Acento}"/>
+                                <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Acento}"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!-- ===== Tablas ===== -->
         <Style x:Key="Tabla" TargetType="DataGrid">
             <Setter Property="AutoGenerateColumns" Value="False"/>

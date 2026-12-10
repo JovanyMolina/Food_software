@@ -76,6 +76,51 @@ Crea `appsettings.Local.json` junto a `FoodPOS.exe` (en desarrollo: `src/FoodPOS
   - *Impresora de red*: térmica con cable de red; se escribe su IP (puerto 9100).
   - *Archivo de prueba*: guarda cada impresión como `.txt`, para probar sin impresora.
   - El cajón de dinero va conectado a la impresora de tickets. En **Categorías** se marca qué va en la comanda de cocina (por ejemplo, las bebidas pueden no ir).
+- **Reportes y tickets**:
+  - **Administración → Reportes de ventas** muestra cualquier rango de fechas: productos, categorías, por día, por hora, formas de pago, meseros y tipo de pedido. **Exportar a Excel** guarda todo en un `.csv`.
+  - El menú **Tickets** (Cajero y Administrador) busca tickets por fecha o folio y los **reimprime** con la marca "REIMPRESIÓN". Cada reimpresión queda en la bitácora.
+
+## Respaldos
+
+Los respaldos los hace **la PC servidor**, con el `pg_dump` que viene con PostgreSQL. En el `appsettings.Local.json` **del servidor** agrega:
+
+```json
+"Respaldos": {
+  "Automatico": true,
+  "CadaHoras": 24,
+  "Conservar": 30,
+  "Carpeta": "D:\\FoodPOS Respaldos",
+  "CarpetaCopia": "E:\\Respaldos FoodPOS"
+}
+```
+
+- `Automatico`: mientras FoodPOS esté abierto en esa PC, revisa cada 15 minutos y respalda cuando el último tenga más de `CadaHoras`.
+- `Carpeta`: si se deja vacío, se usa `C:\Users\Public\Documents\FoodPOS Respaldos`. Si el servidor tiene un segundo disco, es mejor usarlo.
+- `CarpetaCopia` (opcional): segunda copia de cada respaldo, por ejemplo una USB o una carpeta de OneDrive. Si la USB no está conectada, el respaldo principal se hace de todos modos y se muestra un aviso.
+- `Conservar`: cuántos respaldos se guardan. Los más viejos se borran solos.
+- `PgDump`: solo si `pg_dump.exe` no está en `C:\Program Files\PostgreSQL\<versión>\bin`. Debe ser de la **misma versión o más nueva** que el servidor.
+- En **Administración → Respaldos** se ve cuándo fue el último respaldo (en rojo si pasaron más de 2 días), con el botón **Respaldar ahora**.
+
+**En desarrollo (Docker)** no hay `pg_dump` instalado en Windows. Para usar el del contenedor, agrega en tu `appsettings.Local.json`:
+
+```json
+"Respaldos": { "PgDump": "docker", "PgDumpArgumentos": "exec -i -e PGPASSWORD postgres-db pg_dump" }
+```
+
+### Restaurar un respaldo
+
+Restaurar **reemplaza toda la información** por la del respaldo. Antes de hacerlo:
+
+1. Cierra FoodPOS en **todas** las PCs.
+2. Haz un respaldo de lo actual, por si acaso.
+
+Luego, en el servidor, abre PowerShell y ejecuta:
+
+```powershell
+& "C:\Program Files\PostgreSQL\17\bin\pg_restore.exe" -U admin -h localhost -d foot_software --clean --if-exists "D:\FoodPOS Respaldos\foodpos_foot_software_AAAAMMDD_HHMMSS.backup"
+```
+
+Si quieres revisarlo primero sin tocar la base real, crea una base vacía (por ejemplo `foot_software_revision`) y restaura ahí cambiando `-d`.
 
 ## 3. Ejecutar (desarrollo)
 

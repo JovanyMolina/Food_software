@@ -31,6 +31,7 @@ public partial class VentanaPrincipal : Window
         SeccionAdministracion.Visibility = usuario.Rol == RolUsuario.Administrador ? Visibility.Visible : Visibility.Collapsed;
         // La caja la manejan el Administrador y el Cajero; el Mesero no cobra.
         MenuCaja.Visibility = usuario.Rol == RolUsuario.Mesero ? Visibility.Collapsed : Visibility.Visible;
+        MenuTickets.Visibility = MenuCaja.Visibility;
 
         // Cada PC revisa periódicamente las alertas que generan las ventas de todas las PCs.
         _temporizadorAlertas.Tick += async (_, _) => await CargarAlertasAsync();
@@ -62,6 +63,9 @@ public partial class VentanaPrincipal : Window
             nameof(MenuCaja) => new VistaCaja(),
             nameof(MenuCajas) => new VistaCajas(),
             nameof(MenuCortes) => new VistaCortes(),
+            nameof(MenuTickets) => new VistaTickets(),
+            nameof(MenuReportes) => new VistaReportes(),
+            nameof(MenuRespaldos) => new VistaRespaldos(),
             nameof(MenuImpresion) => new VistaImpresion(),
             nameof(MenuProductos) => new VistaProductos(),
             nameof(MenuCategorias) => new VistaCategorias(),

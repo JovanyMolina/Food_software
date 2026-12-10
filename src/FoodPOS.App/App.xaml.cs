@@ -1,4 +1,5 @@
 ﻿using System.Windows;
+using System.Windows.Threading;
 using FoodPOS.App.Vistas;
 using FoodPOS.Data;
 using FoodPOS.Data.Servicios;
@@ -41,6 +42,10 @@ public partial class App : Application
                 servicios.AddSingleton<ServicioPedidos>();
                 servicios.AddSingleton<ServicioConfiguracion>();
                 servicios.AddSingleton<FoodPOS.Data.Impresion.ServicioImpresion>();
+                servicios.AddSingleton<ServicioReportes>();
+                var opcionesRespaldo = contexto.Configuration.GetSection("Respaldos").Get<OpcionesRespaldo>() ?? new OpcionesRespaldo();
+                servicios.AddSingleton(proveedor => new ServicioRespaldos(
+                    proveedor.GetRequiredService<IDbContextFactory<ContextoPos>>(), cadenaConexion, opcionesRespaldo));
             })
             .Build();
 
@@ -61,6 +66,7 @@ public partial class App : Application
             var nombreTerminal = configuracionApp["Terminal:Nombre"];
             if (string.IsNullOrWhiteSpace(nombreTerminal)) nombreTerminal = Environment.MachineName;
             Sesion.Terminal = await Servicios.GetRequiredService<ServicioTerminales>().RegistrarAsync(nombreTerminal);
+            IniciarRespaldosAutomaticos();
         }
         catch (Exception error)
         {
@@ -85,6 +91,36 @@ public partial class App : Application
         }
 
         MostrarInicioSesion();
+    }
+
+    private static DispatcherTimer? _relojRespaldos;
+    private static bool _respaldando;
+
+    /// <summary>
+    /// En la PC con Respaldos:Automatico = true revisa cada 15 minutos si ya toca respaldar
+    /// (la primera revisión, un minuto después de abrir). Corre en segundo plano y nunca detiene la venta.
+    /// </summary>
+    private static void IniciarRespaldosAutomaticos()
+    {
+        var respaldos = Servicios.GetRequiredService<ServicioRespaldos>();
+        if (!respaldos.Opciones.Automatico) return;
+
+        _relojRespaldos = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
+        _relojRespaldos.Tick += async (_, _) =>
+        {
+            _relojRespaldos.Interval = TimeSpan.FromMinutes(15);
+            if (_respaldando) return;
+            _respaldando = true;
+            try
+            {
+                await Task.Run(() => respaldos.RespaldarSiTocaAsync(Sesion.Terminal.Id));
+            }
+            finally
+            {
+                _respaldando = false;
+            }
+        };
+        _relojRespaldos.Start();
     }
 
     public static void MostrarInicioSesion()

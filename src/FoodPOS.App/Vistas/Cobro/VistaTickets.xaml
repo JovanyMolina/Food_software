@@ -1,0 +1,58 @@
+<UserControl x:Class="FoodPOS.App.Vistas.Cobro.VistaTickets"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="430"/>
+        </Grid.ColumnDefinitions>
+
+        <DockPanel Margin="0,0,20,0">
+            <TextBlock DockPanel.Dock="Top" Text="Tickets" Style="{StaticResource Titulo}" Margin="0,0,0,14"/>
+
+            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                <StackPanel Margin="0,0,12,0">
+                    <TextBlock Text="Desde" Style="{StaticResource Etiqueta}" Margin="0,0,0,4"/>
+                    <DatePicker x:Name="FechaDesde" Width="150" FontSize="14"/>
+                </StackPanel>
+                <StackPanel Margin="0,0,12,0">
+                    <TextBlock Text="Hasta" Style="{StaticResource Etiqueta}" Margin="0,0,0,4"/>
+                    <DatePicker x:Name="FechaHasta" Width="150" FontSize="14"/>
+                </StackPanel>
+                <StackPanel Margin="0,0,12,0">
+                    <TextBlock Text="Folio (opcional)" Style="{StaticResource Etiqueta}" Margin="0,0,0,4"/>
+                    <TextBox x:Name="TxtFolio" Width="120" Style="{StaticResource CampoTexto}" Margin="0" KeyDown="Folio_Tecla"/>
+                </StackPanel>
+                <Button x:Name="BtnBuscar" Content="Buscar" Style="{StaticResource BotonPrimario}" VerticalAlignment="Bottom" Click="Buscar_Click"/>
+            </WrapPanel>
+
+            <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+                <Button x:Name="BtnReimprimir" Content="Reimprimir ticket" Style="{StaticResource BotonPrimario}" IsEnabled="False"
+                        Click="Reimprimir_Click"/>
+                <TextBlock x:Name="TxtMensaje" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center" Margin="8,0,0,0"/>
+            </DockPanel>
+
+            <DataGrid x:Name="TablaTickets" Style="{StaticResource Tabla}" SelectionChanged="Tabla_Seleccion">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Folio" Binding="{Binding Folio}" Width="80"/>
+                    <DataGridTextColumn Header="Fecha" Binding="{Binding Fecha}" Width="130"/>
+                    <DataGridTextColumn Header="Pedido" Binding="{Binding Destino}" Width="*"/>
+                    <DataGridTextColumn Header="Atendió" Binding="{Binding Mesero}" Width="*"/>
+                    <DataGridTextColumn Header="Estado" Binding="{Binding Estado}" Width="100"/>
+                    <DataGridTextColumn Header="Total" Binding="{Binding Total}" Width="110"/>
+                </DataGrid.Columns>
+            </DataGrid>
+        </DockPanel>
+
+        <Border Grid.Column="1" Style="{StaticResource TarjetaBlanca}">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="Vista previa" Style="{StaticResource Subtitulo}"/>
+                <TextBlock DockPanel.Dock="Top" Text="Así sale la reimpresión. Lleva la marca REIMPRESIÓN y no abre el cajón."
+                           Foreground="{StaticResource TextoGris}" FontSize="12" Margin="0,0,0,8" TextWrapping="Wrap"/>
+                <TextBox x:Name="TxtVistaPrevia" FontFamily="Consolas" FontSize="11.5" IsReadOnly="True"
+                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                         Background="#FFFDF8" BorderBrush="{StaticResource Borde}" Padding="10"/>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

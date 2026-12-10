@@ -1,0 +1,96 @@
+<UserControl x:Class="FoodPOS.App.Vistas.Administracion.VistaReportes"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="Reportes de ventas" Style="{StaticResource Titulo}" Margin="0,0,0,14"/>
+
+        <!-- Filtros -->
+        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <StackPanel Margin="0,0,12,0">
+                <TextBlock Text="Desde" Style="{StaticResource Etiqueta}" Margin="0,0,0,4"/>
+                <DatePicker x:Name="FechaDesde" Width="150" FontSize="14"/>
+            </StackPanel>
+            <StackPanel Margin="0,0,12,0">
+                <TextBlock Text="Hasta" Style="{StaticResource Etiqueta}" Margin="0,0,0,4"/>
+                <DatePicker x:Name="FechaHasta" Width="150" FontSize="14"/>
+            </StackPanel>
+            <Button x:Name="BtnConsultar" Content="Consultar" Style="{StaticResource BotonPrimario}" VerticalAlignment="Bottom" Click="Consultar_Click"/>
+            <Button Content="Hoy" Style="{StaticResource BotonClaro}" VerticalAlignment="Bottom" Tag="hoy" Click="Rapido_Click"/>
+            <Button Content="Ayer" Style="{StaticResource BotonClaro}" VerticalAlignment="Bottom" Tag="ayer" Click="Rapido_Click"/>
+            <Button Content="Últimos 7 días" Style="{StaticResource BotonClaro}" VerticalAlignment="Bottom" Tag="semana" Click="Rapido_Click"/>
+            <Button Content="Este mes" Style="{StaticResource BotonClaro}" VerticalAlignment="Bottom" Tag="mes" Click="Rapido_Click"/>
+            <Button x:Name="BtnExportar" Content="Exportar a Excel" Style="{StaticResource BotonClaro}" VerticalAlignment="Bottom"
+                    Margin="20,0,0,0" Click="Exportar_Click"/>
+        </WrapPanel>
+
+        <!-- Totales -->
+        <UniformGrid DockPanel.Dock="Top" Columns="6" Margin="0,0,0,12">
+            <Border Style="{StaticResource TarjetaBlanca}" Margin="0,0,10,0" Padding="14,10">
+                <StackPanel>
+                    <TextBlock Text="Ventas" Foreground="{StaticResource TextoGris}" FontSize="13"/>
+                    <TextBlock x:Name="TxtVentas" Text="–" FontSize="24" FontWeight="SemiBold" Foreground="{StaticResource TextoOscuro}"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource TarjetaBlanca}" Margin="0,0,10,0" Padding="14,10">
+                <StackPanel>
+                    <TextBlock Text="Tickets" Foreground="{StaticResource TextoGris}" FontSize="13"/>
+                    <TextBlock x:Name="TxtTickets" Text="–" FontSize="24" FontWeight="SemiBold" Foreground="{StaticResource TextoOscuro}"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource TarjetaBlanca}" Margin="0,0,10,0" Padding="14,10">
+                <StackPanel>
+                    <TextBlock Text="Ticket promedio" Foreground="{StaticResource TextoGris}" FontSize="13"/>
+                    <TextBlock x:Name="TxtPromedio" Text="–" FontSize="24" FontWeight="SemiBold" Foreground="{StaticResource TextoOscuro}"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource TarjetaBlanca}" Margin="0,0,10,0" Padding="14,10">
+                <StackPanel>
+                    <TextBlock Text="Propinas" Foreground="{StaticResource TextoGris}" FontSize="13"/>
+                    <TextBlock x:Name="TxtPropinas" Text="–" FontSize="24" FontWeight="SemiBold" Foreground="{StaticResource TextoOscuro}"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource TarjetaBlanca}" Margin="0,0,10,0" Padding="14,10">
+                <StackPanel>
+                    <TextBlock Text="Descuentos" Foreground="{StaticResource TextoGris}" FontSize="13"/>
+                    <TextBlock x:Name="TxtDescuentos" Text="–" FontSize="24" FontWeight="SemiBold" Foreground="{StaticResource TextoOscuro}"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource TarjetaBlanca}" Padding="14,10">
+                <StackPanel>
+                    <TextBlock Text="Cancelaciones" Foreground="{StaticResource TextoGris}" FontSize="13"/>
+                    <TextBlock x:Name="TxtCancelaciones" Text="–" FontSize="24" FontWeight="SemiBold" Foreground="{StaticResource TextoOscuro}"/>
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <TextBlock x:Name="TxtMensaje" DockPanel.Dock="Bottom" Margin="0,8,0,0" FontSize="13" TextWrapping="Wrap"/>
+
+        <!-- Detalle: se elige qué desglose ver -->
+        <StackPanel x:Name="SelectorDetalle" DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+            <RadioButton x:Name="VerProductos" Content="Productos" GroupName="Detalle" IsChecked="True" Style="{StaticResource Pestana}" Checked="Detalle_Cambio"/>
+            <RadioButton x:Name="VerCategorias" Content="Categorías" GroupName="Detalle" Style="{StaticResource Pestana}" Checked="Detalle_Cambio"/>
+            <RadioButton x:Name="VerDias" Content="Por día" GroupName="Detalle" Style="{StaticResource Pestana}" Checked="Detalle_Cambio"/>
+            <RadioButton x:Name="VerHoras" Content="Por hora" GroupName="Detalle" Style="{StaticResource Pestana}" Checked="Detalle_Cambio"/>
+            <RadioButton x:Name="VerPagos" Content="Formas de pago" GroupName="Detalle" Style="{StaticResource Pestana}" Checked="Detalle_Cambio"/>
+            <RadioButton x:Name="VerMeseros" Content="Meseros" GroupName="Detalle" Style="{StaticResource Pestana}" Checked="Detalle_Cambio"/>
+            <RadioButton x:Name="VerTipos" Content="Tipo de pedido" GroupName="Detalle" Style="{StaticResource Pestana}" Checked="Detalle_Cambio"/>
+        </StackPanel>
+
+        <DataGrid x:Name="TablaDetalle" Style="{StaticResource Tabla}">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Concepto" Binding="{Binding Concepto}" Width="2*"/>
+                <DataGridTextColumn x:Name="ColumnaCantidad" Header="Cantidad" Binding="{Binding Cantidad}" Width="110"/>
+                <DataGridTextColumn Header="Importe" Binding="{Binding Importe}" Width="130"/>
+                <DataGridTextColumn Header="% del total" Binding="{Binding Porcentaje}" Width="100"/>
+                <DataGridTemplateColumn Header="" Width="3*">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <Border Background="{StaticResource Acento}" Height="14" CornerRadius="3" HorizontalAlignment="Left"
+                                    Width="{Binding Barra}" Margin="4,0"/>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

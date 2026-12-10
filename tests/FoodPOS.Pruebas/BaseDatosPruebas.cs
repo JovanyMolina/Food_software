@@ -28,6 +28,9 @@ public class BaseDatosPruebas : IAsyncLifetime
     public ServicioPedidos Pedidos { get; }
     public ServicioConfiguracion Configuracion { get; }
     public FoodPOS.Data.Impresion.ServicioImpresion Impresion { get; }
+    public ServicioReportes Reportes { get; }
+    /// <summary>Cadena de conexión a la base de pruebas (para los respaldos con pg_dump).</summary>
+    public string CadenaConexion { get; }
 
     private static int _contador;
 
@@ -38,6 +41,7 @@ public class BaseDatosPruebas : IAsyncLifetime
         var opciones = new DbContextOptionsBuilder<ContextoPos>();
         BaseDatosPos.Configurar(opciones, conexion.ConnectionString);
         Fabrica = new PooledDbContextFactory<ContextoPos>(opciones.Options);
+        CadenaConexion = conexion.ConnectionString;
 
         Inventario = new ServicioInventario(Fabrica);
         Catalogo = new ServicioCatalogo(Fabrica, Inventario);
@@ -48,6 +52,7 @@ public class BaseDatosPruebas : IAsyncLifetime
         Pedidos = new ServicioPedidos(Fabrica);
         Configuracion = new ServicioConfiguracion(Fabrica);
         Impresion = new FoodPOS.Data.Impresion.ServicioImpresion(Fabrica, Configuracion, Pedidos);
+        Reportes = new ServicioReportes(Fabrica);
     }
 
     public async Task InitializeAsync()
