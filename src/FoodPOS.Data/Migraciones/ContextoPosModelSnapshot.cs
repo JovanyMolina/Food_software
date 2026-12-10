@@ -553,6 +553,11 @@ namespace FoodPOS.Data.Migraciones
                         .HasColumnType("numeric(12,2)")
                         .HasColumnName("descuento");
 
+                    b.Property<string>("Direccion")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("direccion");
+
                     b.Property<string>("Estado")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -605,6 +610,11 @@ namespace FoodPOS.Data.Migraciones
                         .HasColumnType("numeric(12,2)")
                         .HasColumnName("subtotal");
 
+                    b.Property<string>("Telefono")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("telefono");
+
                     b.Property<int?>("TerminalId")
                         .HasColumnType("integer")
                         .HasColumnName("terminal_id");
@@ -640,7 +650,9 @@ namespace FoodPOS.Data.Migraciones
                         .HasDatabaseName("ix_pedidos_folio");
 
                     b.HasIndex("MesaId")
-                        .HasDatabaseName("ix_pedidos_mesa_id");
+                        .IsUnique()
+                        .HasDatabaseName("ux_pedidos_mesa_abierta")
+                        .HasFilter("estado = 'Abierto' AND mesa_id IS NOT NULL");
 
                     b.HasIndex("MeseroId")
                         .HasDatabaseName("ix_pedidos_mesero_id");

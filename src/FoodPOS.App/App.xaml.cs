@@ -38,6 +38,7 @@ public partial class App : Application
                 servicios.AddSingleton<ServicioCatalogo>();
                 servicios.AddSingleton<ServicioMesas>();
                 servicios.AddSingleton<ServicioCaja>();
+                servicios.AddSingleton<ServicioPedidos>();
             })
             .Build();
 

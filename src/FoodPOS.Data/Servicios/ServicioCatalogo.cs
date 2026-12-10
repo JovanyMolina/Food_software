@@ -88,6 +88,18 @@ public class ServicioCatalogo
             .ToListAsync();
     }
 
+    /// <summary>El menú para la pantalla de ventas: productos activos de categorías activas, con sus extras activos.</summary>
+    public async Task<List<Producto>> ObtenerMenuAsync()
+    {
+        await using var bd = await _fabrica.CreateDbContextAsync();
+        return await bd.Productos.AsNoTracking()
+            .Include(p => p.Categoria)
+            .Include(p => p.Modificadores.Where(m => m.Activo).OrderBy(m => m.Nombre))
+            .Where(p => p.Activo && p.Categoria!.Activo)
+            .OrderBy(p => p.Categoria!.Orden).ThenBy(p => p.Categoria!.Nombre).ThenBy(p => p.Nombre)
+            .ToListAsync();
+    }
+
     /// <summary>Producto con sus modificadores activos.</summary>
     public async Task<Producto?> ObtenerProductoAsync(int id)
     {

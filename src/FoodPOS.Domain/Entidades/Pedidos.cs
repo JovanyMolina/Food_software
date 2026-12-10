@@ -16,6 +16,10 @@ public class Pedido
     public Terminal? Terminal { get; set; }
     public EstadoPedido Estado { get; set; } = EstadoPedido.Abierto;
     public string? NombreCliente { get; set; }
+    /// <summary>Solo para pedidos a domicilio.</summary>
+    public string? Telefono { get; set; }
+    /// <summary>Solo para pedidos a domicilio.</summary>
+    public string? Direccion { get; set; }
 
     public decimal Subtotal { get; set; }
     public decimal Descuento { get; set; }

@@ -70,6 +70,7 @@ Crea `appsettings.Local.json` junto a `FoodPOS.exe` (en desarrollo: `src/FoodPOS
 - `Terminal:Nombre`: si se deja vacío, se usa el nombre de Windows de la PC.
 - `AplicarMigraciones`: ponlo en `true` **solo en el servidor**. Así, al actualizar la app, solo esa PC modifica las tablas.
 - **Caja**: cada PC que cobra necesita su caja. La primera vez que el administrador entra a **Caja** en esa PC, puede crearla ahí mismo. También se puede asignar desde **Administración → Cajas**. Una PC solo puede tener una caja. Las PCs de meseros no la necesitan.
+- **Ventas**: cualquier PC puede tomar pedidos. Para **cobrar**, la PC necesita su caja abierta y el usuario debe ser Cajero o Administrador. Lo que ya se envió a cocina solo se cancela con el PIN de un administrador.
 
 ## 3. Ejecutar (desarrollo)
 

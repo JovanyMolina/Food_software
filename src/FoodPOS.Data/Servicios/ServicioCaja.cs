@@ -244,7 +244,7 @@ public class ServicioCaja
 
     // ===================== Cálculos internos =====================
 
-    private static async Task<SesionCaja> BloquearSesionAbiertaAsync(ContextoPos bd, int sesionId)
+    internal static async Task<SesionCaja> BloquearSesionAbiertaAsync(ContextoPos bd, int sesionId)
     {
         // "SELECT *" no trae la columna oculta xmin (VersionFila); se pide explícitamente.
         var sesion = await bd.SesionesCaja

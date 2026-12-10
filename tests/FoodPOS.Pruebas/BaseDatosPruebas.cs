@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using FoodPOS.Data;
 using FoodPOS.Data.Servicios;
 using FoodPOS.Domain.Entidades;
@@ -25,6 +25,7 @@ public class BaseDatosPruebas : IAsyncLifetime
     public ServicioAutenticacion Autenticacion { get; }
     public ServicioMesas Mesas { get; }
     public ServicioCaja Caja { get; }
+    public ServicioPedidos Pedidos { get; }
 
     private static int _contador;
 
@@ -42,6 +43,7 @@ public class BaseDatosPruebas : IAsyncLifetime
         Autenticacion = new ServicioAutenticacion(Fabrica);
         Mesas = new ServicioMesas(Fabrica);
         Caja = new ServicioCaja(Fabrica);
+        Pedidos = new ServicioPedidos(Fabrica);
     }
 
     public async Task InitializeAsync()
@@ -76,6 +78,14 @@ public class BaseDatosPruebas : IAsyncLifetime
     /// </summary>
     public async Task<Usuario> ObtenerCajeroCompartidoAsync() =>
         _cajeroCompartido ??= await Usuarios.CrearUsuarioAsync(Unico("Cajero"), PinUnico(), FoodPOS.Domain.RolUsuario.Cajero, null);
+
+    private Usuario? _adminCompartido, _meseroCompartido;
+
+    public async Task<Usuario> ObtenerAdminCompartidoAsync() =>
+        _adminCompartido ??= await Usuarios.CrearUsuarioAsync(Unico("Admin"), PinUnico(), FoodPOS.Domain.RolUsuario.Administrador, null);
+
+    public async Task<Usuario> ObtenerMeseroCompartidoAsync() =>
+        _meseroCompartido ??= await Usuarios.CrearUsuarioAsync(Unico("Mesero"), PinUnico(), FoodPOS.Domain.RolUsuario.Mesero, null);
 
     public async Task<Categoria> CrearCategoriaAsync() =>
         await Catalogo.GuardarCategoriaAsync(0, Unico("Categoría"), 0, true, null);

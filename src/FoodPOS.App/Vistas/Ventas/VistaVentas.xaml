@@ -1,0 +1,28 @@
+<UserControl x:Class="FoodPOS.App.Vistas.Ventas.VistaVentas"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+            <TextBlock Text="Ventas" Style="{StaticResource Titulo}" VerticalAlignment="Center"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="BtnParaLlevar" Content="+ Para llevar" Style="{StaticResource BotonPrimario}" Margin="0,0,8,0" Click="ParaLlevar_Click"/>
+                <Button x:Name="BtnDomicilio" Content="+ Domicilio" Style="{StaticResource BotonPrimario}" Margin="0,0,8,0" Click="Domicilio_Click"/>
+                <Button Content="Actualizar" Style="{StaticResource BotonClaro}" Margin="0" Click="Actualizar_Click"/>
+            </StackPanel>
+        </DockPanel>
+        <TextBlock x:Name="TxtMensaje" DockPanel.Dock="Top" TextWrapping="Wrap" FontSize="13" Margin="0,0,0,8"/>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <StackPanel x:Name="PanelMesas"/>
+                <TextBlock x:Name="TxtSinMesas" Visibility="Collapsed" Foreground="{StaticResource TextoGris}" FontSize="14" TextWrapping="Wrap"
+                           Text="No hay mesas dadas de alta. El administrador las crea en Administración → Mesas. Mientras tanto puedes tomar pedidos para llevar o a domicilio."/>
+
+                <TextBlock Text="Para llevar y domicilio" Style="{StaticResource Subtitulo}" Margin="0,18,0,10"/>
+                <WrapPanel x:Name="PanelOtrosPedidos"/>
+                <TextBlock x:Name="TxtSinOtros" Text="No hay pedidos para llevar ni a domicilio abiertos."
+                           Foreground="{StaticResource TextoGris}" FontSize="13"/>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

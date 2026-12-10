@@ -68,11 +68,22 @@ public class ServicioInventario
     {
         await using var bd = await _fabrica.CreateDbContextAsync();
         await using var transaccion = await bd.Database.BeginTransactionAsync();
+        var existencia = await MoverDentroDeTransaccionAsync(bd, productoId, cantidad, tipo, usuarioId, referencia);
+        await transaccion.CommitAsync();
+        return existencia;
+    }
+
+    /// <summary>
+    /// Igual que los métodos públicos, pero usa la transacción que ya abrió otro servicio
+    /// (por ejemplo, ServicioPedidos al enviar a cocina). Si esa transacción falla, el inventario tampoco cambia.
+    /// </summary>
+    internal static async Task<decimal?> MoverDentroDeTransaccionAsync(ContextoPos bd, int productoId, decimal cantidad,
+        TipoMovimientoInventario tipo, int? usuarioId, string? referencia)
+    {
         var producto = await BloquearProductoAsync(bd, productoId);
         if (!producto.ControlarInventario) return null;
 
         await RegistrarMovimientoAsync(bd, producto, cantidad, tipo, usuarioId, referencia);
-        await transaccion.CommitAsync();
         return producto.Existencia;
     }
 

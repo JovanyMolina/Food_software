@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Threading;
 using FoodPOS.App.Vistas.Administracion;
 using FoodPOS.App.Vistas.Cobro;
+using FoodPOS.App.Vistas.Ventas;
 using FoodPOS.Data.Servicios;
 using FoodPOS.Domain;
 using Microsoft.Extensions.DependencyInjection;
@@ -57,6 +58,7 @@ public partial class VentanaPrincipal : Window
         // Se crea una pantalla nueva cada vez, así siempre muestra datos frescos de la BD.
         ContenidoPrincipal.Content = opcion.Name switch
         {
+            nameof(MenuVentas) => new VistaVentas(),
             nameof(MenuCaja) => new VistaCaja(),
             nameof(MenuCajas) => new VistaCajas(),
             nameof(MenuCortes) => new VistaCortes(),
@@ -67,6 +69,9 @@ public partial class VentanaPrincipal : Window
             _ => new VistaInicio(),
         };
     }
+
+    /// <summary>Cambia la pantalla central sin tocar el menú (por ejemplo, del salón al pedido de una mesa).</summary>
+    public void MostrarContenido(UserControl pantalla) => ContenidoPrincipal.Content = pantalla;
 
     public async Task CargarAlertasAsync()
     {

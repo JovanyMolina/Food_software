@@ -35,6 +35,7 @@
             <StackPanel Margin="0,14,0,0">
                 <RadioButton x:Name="MenuInicio" Content="Inicio" Style="{StaticResource BotonMenu}" GroupName="Menu"
                              IsChecked="True" Checked="Menu_Seleccionado"/>
+                <RadioButton x:Name="MenuVentas" Content="Ventas" Style="{StaticResource BotonMenu}" GroupName="Menu" Checked="Menu_Seleccionado"/>
                 <RadioButton x:Name="MenuCaja" Content="Caja" Style="{StaticResource BotonMenu}" GroupName="Menu" Checked="Menu_Seleccionado"/>
 
                 <StackPanel x:Name="SeccionAdministracion">

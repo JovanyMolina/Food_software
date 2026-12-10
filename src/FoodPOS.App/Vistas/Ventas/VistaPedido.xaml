@@ -1,0 +1,66 @@
+<UserControl x:Class="FoodPOS.App.Vistas.Ventas.VistaPedido"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="430"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ===== Menú de productos ===== -->
+        <DockPanel Margin="0,0,20,0">
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                <Button x:Name="BtnVolver" Content="← Salón" Style="{StaticResource BotonClaro}" Click="Volver_Click"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <TextBlock Text="Buscar" Foreground="{StaticResource TextoGris}" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="14"/>
+                    <TextBox x:Name="TxtBuscar" Style="{StaticResource CampoTexto}" Width="240" TextChanged="Buscar_Cambio"/>
+                </StackPanel>
+            </DockPanel>
+            <WrapPanel x:Name="PanelCategorias" DockPanel.Dock="Top" Margin="0,0,0,8"/>
+            <TextBlock DockPanel.Dock="Bottom" Foreground="{StaticResource TextoGris}" FontSize="12" Margin="0,6,0,0"
+                       Text="Clic: agrega 1. Clic derecho: elegir cantidad, extras o una nota."/>
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <WrapPanel x:Name="PanelProductos"/>
+            </ScrollViewer>
+        </DockPanel>
+
+        <!-- ===== La cuenta ===== -->
+        <Border Grid.Column="1" Style="{StaticResource TarjetaBlanca}" Padding="0">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Margin="18,16,18,8">
+                    <TextBlock x:Name="TxtTituloPedido" Style="{StaticResource Titulo}"/>
+                    <TextBlock x:Name="TxtDetallePedido" Foreground="{StaticResource TextoGris}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                </StackPanel>
+
+                <StackPanel DockPanel.Dock="Bottom" Margin="18,8,18,16">
+                    <Border BorderBrush="{StaticResource Borde}" BorderThickness="0,1,0,0" Margin="0,0,0,8"/>
+                    <DockPanel>
+                        <TextBlock Text="IVA incluido" Foreground="{StaticResource TextoGris}" FontSize="13"/>
+                        <TextBlock x:Name="TxtImpuestos" HorizontalAlignment="Right" Foreground="{StaticResource TextoGris}" FontSize="13"/>
+                    </DockPanel>
+                    <DockPanel Margin="0,4,0,0">
+                        <TextBlock Text="Total" FontSize="22" FontWeight="Bold" Foreground="{StaticResource TextoOscuro}"/>
+                        <TextBlock x:Name="TxtTotal" HorizontalAlignment="Right" FontSize="22" FontWeight="Bold" Foreground="{StaticResource TextoOscuro}"/>
+                    </DockPanel>
+                    <TextBlock x:Name="TxtMensaje" TextWrapping="Wrap" FontSize="13" Margin="0,8,0,0"/>
+
+                    <UniformGrid Columns="2" Margin="0,10,0,0">
+                        <Button x:Name="BtnEnviar" Content="Enviar a cocina" Style="{StaticResource BotonSecundario}" Margin="0,0,6,0"
+                                MinHeight="48" Click="Enviar_Click"/>
+                        <Button x:Name="BtnCobrar" Content="Cobrar" Style="{StaticResource BotonPrimario}" Margin="6,0,0,0"
+                                MinHeight="48" FontSize="17" Click="Cobrar_Click"/>
+                    </UniformGrid>
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <Button x:Name="BtnCambiarMesa" Content="Cambiar mesa" Style="{StaticResource BotonClaro}" Click="CambiarMesa_Click"/>
+                        <Button x:Name="BtnCancelarPedido" Content="Cancelar pedido" Style="{StaticResource BotonClaro}"
+                                Foreground="{StaticResource Alerta}" Click="CancelarPedido_Click"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="10,0,6,0">
+                    <StackPanel x:Name="PanelRenglones" Margin="8,0,8,0"/>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

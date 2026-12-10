@@ -172,6 +172,12 @@ public class ContextoPos : DbContext
             tabla.Property(p => p.Folio).HasDefaultValueSql("nextval('folio_pedido')");
             tabla.HasIndex(p => p.Folio).IsUnique();
             tabla.Property(p => p.NombreCliente).HasMaxLength(100);
+            tabla.Property(p => p.Telefono).HasMaxLength(20);
+            tabla.Property(p => p.Direccion).HasMaxLength(200);
+            // Una mesa solo puede tener un pedido abierto, aunque dos PCs lo intenten al mismo tiempo.
+            tabla.HasIndex(p => p.MesaId).IsUnique()
+                .HasFilter("estado = 'Abierto' AND mesa_id IS NOT NULL")
+                .HasDatabaseName("ux_pedidos_mesa_abierta");
             tabla.Property(p => p.VersionFila).IsRowVersion();
             tabla.HasOne(p => p.Mesero).WithMany().HasForeignKey(p => p.MeseroId).OnDelete(DeleteBehavior.Restrict);
             tabla.HasOne(p => p.SesionCaja).WithMany().HasForeignKey(p => p.SesionCajaId).OnDelete(DeleteBehavior.Restrict);

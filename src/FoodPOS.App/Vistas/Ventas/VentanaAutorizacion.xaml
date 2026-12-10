@@ -1,0 +1,24 @@
+<Window x:Class="FoodPOS.App.Vistas.Ventas.VentanaAutorizacion"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Autorización" Width="420" SizeToContent="Height" WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize" Background="{StaticResource Tarjeta}" ShowInTaskbar="False">
+    <StackPanel Margin="22">
+        <TextBlock x:Name="TxtAccion" Style="{StaticResource Subtitulo}" TextWrapping="Wrap"/>
+        <TextBlock x:Name="TxtExplicacion" Foreground="{StaticResource TextoGris}" FontSize="13" TextWrapping="Wrap"/>
+
+        <TextBlock Text="Motivo (obligatorio)" Style="{StaticResource Etiqueta}"/>
+        <TextBox x:Name="TxtMotivo" Style="{StaticResource CampoTexto}" MaxLength="200"/>
+
+        <StackPanel x:Name="PanelPin">
+            <TextBlock Text="PIN de un administrador" Style="{StaticResource Etiqueta}"/>
+            <PasswordBox x:Name="CajaPin" Style="{StaticResource CampoPin}" FontSize="20"/>
+        </StackPanel>
+
+        <TextBlock x:Name="TxtError" Foreground="{StaticResource Alerta}" Margin="0,10,0,0" TextWrapping="Wrap"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+            <Button Content="Volver" Style="{StaticResource BotonClaro}" IsCancel="True"/>
+            <Button x:Name="BtnAutorizar" Content="Autorizar" Style="{StaticResource BotonPrimario}" Margin="0" IsDefault="True" Click="Autorizar_Click"/>
+        </StackPanel>
+    </StackPanel>
+</Window>
