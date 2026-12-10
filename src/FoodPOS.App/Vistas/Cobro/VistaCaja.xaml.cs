@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using FoodPOS.App.Utilidades;
+using FoodPOS.Data.Impresion;
 using FoodPOS.Data.Servicios;
 using FoodPOS.Domain;
 using FoodPOS.Domain.Entidades;
@@ -155,6 +156,23 @@ public partial class VistaCaja : UserControl
             await _servicioCaja.RegistrarMovimientoAsync(_sesion.Id, tipo, ventana.Cantidad, ventana.Nota!, Sesion.Usuario!.Id, Sesion.Terminal.Id);
             await CargarAsync();
             Avisos.Exito(TxtMensaje, $"{(tipo == TipoMovimientoCaja.Entrada ? "Entrada" : "Retiro")} de {Numeros.Dinero(ventana.Cantidad)} registrado.");
+        }
+        catch (Exception error)
+        {
+            Avisos.Error(TxtMensaje, error);
+        }
+    }
+
+    private async void AbrirCajon_Click(object boton, RoutedEventArgs evento)
+    {
+        // Abrir el cajón sin venta queda registrado en la bitácora (quién, cuándo y en qué PC).
+        var respuesta = MessageBox.Show("¿Abrir el cajón sin venta? Quedará registrado a tu nombre.", "Abrir cajón",
+            MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (respuesta != MessageBoxResult.Yes) return;
+        try
+        {
+            await App.Servicios.GetRequiredService<ServicioImpresion>().AbrirCajonAsync(Sesion.Terminal.Id, Sesion.Usuario!.Id, "Apertura sin venta");
+            Avisos.Exito(TxtMensaje, "Cajón abierto.");
         }
         catch (Exception error)
         {

@@ -43,6 +43,7 @@ public partial class VistaCategorias : UserControl
         TxtNombre.Text = categoria.Nombre;
         TxtOrden.Text = categoria.Orden.ToString();
         ChkActiva.IsChecked = categoria.Activo;
+        ChkCocina.IsChecked = categoria.EnviarACocina;
         Avisos.Limpiar(TxtMensaje);
     }
 
@@ -54,6 +55,7 @@ public partial class VistaCategorias : UserControl
         TxtNombre.Text = "";
         TxtOrden.Text = "0";
         ChkActiva.IsChecked = true;
+        ChkCocina.IsChecked = true;
         Avisos.Limpiar(TxtMensaje);
         TxtNombre.Focus();
     }
@@ -65,7 +67,7 @@ public partial class VistaCategorias : UserControl
         {
             var orden = Numeros.LeerEntero(TxtOrden.Text, "Orden", vacioEsCero: true);
             var categoria = await _catalogo.GuardarCategoriaAsync(_idEnEdicion, TxtNombre.Text, orden,
-                ChkActiva.IsChecked == true, Sesion.Usuario!.Id);
+                ChkActiva.IsChecked == true, Sesion.Usuario!.Id, ChkCocina.IsChecked == true);
             await CargarAsync(seleccionarId: categoria.Id);
             Avisos.Exito(TxtMensaje, "Categoría guardada.");
         }

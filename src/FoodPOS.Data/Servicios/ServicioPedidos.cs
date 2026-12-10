@@ -10,7 +10,10 @@ public record DatosPedidoNuevo(TipoPedido Tipo, int? MesaId, string? NombreClien
 /// <summary>Lo que el cajero captura en la ventana de cobro. En efectivo, Recibido puede ser mayor (se da cambio).</summary>
 public record PagoCapturado(FormaPago FormaPago, decimal Recibido, string? Referencia = null);
 
-public record ResultadoCobro(int PedidoId, int Folio, decimal Total, decimal Recibido, decimal Cambio);
+/// <param name="EfectivoRecibido">Efectivo que entregó el cliente (antes de dar cambio), para el ticket.</param>
+/// <param name="DetallesEnviados">Renglones que se mandaron a cocina al cobrar (para imprimir su comanda).</param>
+public record ResultadoCobro(int PedidoId, int Folio, decimal Total, decimal Recibido, decimal Cambio,
+    decimal EfectivoRecibido, IReadOnlyList<int> DetallesEnviados);
 
 /// <summary>Una fila de la lista de pedidos abiertos (salón, para llevar, domicilio).</summary>
 public record ResumenPedido(int Id, int Folio, TipoPedido Tipo, int? MesaId, string? Mesa, string? Cliente,
@@ -375,7 +378,7 @@ public class ServicioPedidos
             throw new InvalidOperationException("El pedido no tiene productos.");
 
         // Lo que no se mandó a cocina (por ejemplo, un refresco para llevar) se descuenta del inventario ahora.
-        await EnviarPendientesAsync(bd, pedido, cajeroId);
+        var enviados = await EnviarPendientesAsync(bd, pedido, cajeroId);
 
         // El turno se bloquea: si en otra PC están haciendo el Corte Z, este cobro espera o se rechaza.
         await ServicioCaja.BloquearSesionAbiertaAsync(bd, sesionCajaId);
@@ -394,7 +397,8 @@ public class ServicioPedidos
             throw new InvalidOperationException($"Faltan ${pedido.Total - recibido:#,0.00} por pagar.");
 
         var cambio = recibido - pedido.Total;
-        var efectivoAplicado = pagos.Where(p => p.FormaPago == FormaPago.Efectivo).Sum(p => p.Recibido) - cambio;
+        var efectivoRecibido = pagos.Where(p => p.FormaPago == FormaPago.Efectivo).Sum(p => p.Recibido);
+        var efectivoAplicado = efectivoRecibido - cambio;
         if (efectivoAplicado > 0)
             pedido.Pagos.Add(new Pago { SesionCajaId = sesionCajaId, FormaPago = FormaPago.Efectivo, Monto = efectivoAplicado });
         foreach (var pago in pagos.Where(p => p.FormaPago != FormaPago.Efectivo))
@@ -418,7 +422,8 @@ public class ServicioPedidos
 
         await bd.SaveChangesAsync();
         await transaccion.CommitAsync();
-        return new ResultadoCobro(pedido.Id, pedido.Folio, pedido.Total, recibido, cambio);
+        return new ResultadoCobro(pedido.Id, pedido.Folio, pedido.Total, recibido, cambio, efectivoRecibido,
+            enviados.Select(d => d.Id).ToList());
     }
 
     // ===================== Internos =====================

@@ -51,7 +51,7 @@ conectadas a un servidor **PostgreSQL** dentro del mismo local.
 | 2 | Catálogo: categorías, productos (con casilla de inventario), modificadores, mesas, usuarios + pruebas automáticas | ✅ Hecho |
 | 3 | Caja: una caja por PC, apertura con fondo, entradas y retiros con motivo, Corte X, Corte Z con arqueo a ciegas por denominaciones, historial de cortes | ✅ Hecho |
 | 4 | Ventas: salón de mesas, pedidos por mesa, para llevar y domicilio, extras y notas, envío a cocina, cobro con pagos mixtos, descuento y propina, cancelaciones autorizadas por un administrador | ✅ Hecho |
-| 5 | Impresión ESC/POS: ticket, comanda a cocina, reporte de corte, apertura del cajón | Pendiente |
+| 5 | Impresión ESC/POS: ticket, cuenta, comanda a cocina (y aviso de cancelación), cortes, apertura del cajón; impresoras de Windows, de red o archivo de prueba, configurables por PC | ✅ Hecho |
 | 6 | Reportes y respaldos automáticos (`pg_dump` programado) | Pendiente |
 | 7 | Inventario avanzado: recetas e insumos, entradas por compra, conteo físico | Pendiente |
 | 8 | **Facturación electrónica CFDI 4.0** (ver abajo) | Planeado, para más adelante |

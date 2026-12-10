@@ -49,7 +49,7 @@ public class ServicioCatalogo
             .ToListAsync();
     }
 
-    public async Task<Categoria> GuardarCategoriaAsync(int id, string nombre, int orden, bool activo, int? usuarioId)
+    public async Task<Categoria> GuardarCategoriaAsync(int id, string nombre, int orden, bool activo, int? usuarioId, bool enviarACocina = true)
     {
         nombre = nombre.Trim();
         if (nombre.Length == 0) throw new InvalidOperationException("El nombre de la categoría es obligatorio.");
@@ -64,6 +64,7 @@ public class ServicioCatalogo
         categoria.Nombre = nombre;
         categoria.Orden = orden;
         categoria.Activo = activo;
+        categoria.EnviarACocina = enviarACocina;
         if (id == 0) bd.Categorias.Add(categoria);
 
         bd.Bitacoras.Add(new Bitacora { UsuarioId = usuarioId, Accion = "GuardarCategoria", Detalle = nombre });

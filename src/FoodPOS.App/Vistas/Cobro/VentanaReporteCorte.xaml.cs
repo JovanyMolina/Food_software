@@ -2,6 +2,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using FoodPOS.App.Utilidades;
+using FoodPOS.Data.Impresion;
+using Microsoft.Extensions.DependencyInjection;
 using FoodPOS.Data.Servicios;
 using FoodPOS.Domain;
 
@@ -11,11 +13,13 @@ namespace FoodPOS.App.Vistas.Cobro;
 public partial class VentanaReporteCorte : Window
 {
     private readonly Brush _textoOscuro, _textoGris, _borde;
+    private readonly ReporteCorte _reporte;
 
     public VentanaReporteCorte(ReporteCorte reporte)
     {
         InitializeComponent();
         Owner = Application.Current.MainWindow;
+        _reporte = reporte;
         _textoOscuro = (Brush)FindResource("TextoOscuro");
         _textoGris = (Brush)FindResource("TextoGris");
         _borde = (Brush)FindResource("Borde");
@@ -156,6 +160,25 @@ public partial class VentanaReporteCorte : Window
 
     private void Nota(string texto) =>
         Agregar(new TextBlock { Text = texto, Foreground = _textoGris, FontSize = 13, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) });
+
+    private async void Imprimir_Click(object boton, RoutedEventArgs evento)
+    {
+        BtnImprimir.IsEnabled = false;
+        try
+        {
+            var impreso = await App.Servicios.GetRequiredService<ServicioImpresion>().ImprimirCorteAsync(_reporte, Sesion.Terminal.Id);
+            if (impreso) Avisos.Exito(TxtMensaje, "Corte impreso.");
+            else Avisos.Error(TxtMensaje, "Esta PC no tiene impresora de tickets.");
+        }
+        catch (Exception error)
+        {
+            Avisos.Error(TxtMensaje, error);
+        }
+        finally
+        {
+            BtnImprimir.IsEnabled = true;
+        }
+    }
 
     private void Cerrar_Click(object boton, RoutedEventArgs evento) => Close();
 }

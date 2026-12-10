@@ -259,6 +259,10 @@ namespace FoodPOS.Data.Migraciones
                         .HasColumnType("boolean")
                         .HasColumnName("activo");
 
+                    b.Property<bool>("EnviarACocina")
+                        .HasColumnType("boolean")
+                        .HasColumnName("enviar_a_cocina");
+
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(60)

@@ -6,6 +6,8 @@ public class Categoria
     public string Nombre { get; set; } = "";
     public int Orden { get; set; }
     public bool Activo { get; set; } = true;
+    /// <summary>Si se imprime en la comanda de cocina. Por ejemplo, las bebidas que sirve la caja pueden no ir.</summary>
+    public bool EnviarACocina { get; set; } = true;
     public List<Producto> Productos { get; set; } = new();
 }
 

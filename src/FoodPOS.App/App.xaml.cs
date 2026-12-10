@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using FoodPOS.App.Vistas;
 using FoodPOS.Data;
 using FoodPOS.Data.Servicios;
@@ -39,6 +39,8 @@ public partial class App : Application
                 servicios.AddSingleton<ServicioMesas>();
                 servicios.AddSingleton<ServicioCaja>();
                 servicios.AddSingleton<ServicioPedidos>();
+                servicios.AddSingleton<ServicioConfiguracion>();
+                servicios.AddSingleton<FoodPOS.Data.Impresion.ServicioImpresion>();
             })
             .Build();
 

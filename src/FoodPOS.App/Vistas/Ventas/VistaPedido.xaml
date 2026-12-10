@@ -51,6 +51,7 @@
                                 MinHeight="48" FontSize="17" Click="Cobrar_Click"/>
                     </UniformGrid>
                     <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <Button x:Name="BtnCuenta" Content="Imprimir cuenta" Style="{StaticResource BotonClaro}" Click="Cuenta_Click"/>
                         <Button x:Name="BtnCambiarMesa" Content="Cambiar mesa" Style="{StaticResource BotonClaro}" Click="CambiarMesa_Click"/>
                         <Button x:Name="BtnCancelarPedido" Content="Cancelar pedido" Style="{StaticResource BotonClaro}"
                                 Foreground="{StaticResource Alerta}" Click="CancelarPedido_Click"/>

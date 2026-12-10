@@ -26,6 +26,8 @@ public class BaseDatosPruebas : IAsyncLifetime
     public ServicioMesas Mesas { get; }
     public ServicioCaja Caja { get; }
     public ServicioPedidos Pedidos { get; }
+    public ServicioConfiguracion Configuracion { get; }
+    public FoodPOS.Data.Impresion.ServicioImpresion Impresion { get; }
 
     private static int _contador;
 
@@ -44,6 +46,8 @@ public class BaseDatosPruebas : IAsyncLifetime
         Mesas = new ServicioMesas(Fabrica);
         Caja = new ServicioCaja(Fabrica);
         Pedidos = new ServicioPedidos(Fabrica);
+        Configuracion = new ServicioConfiguracion(Fabrica);
+        Impresion = new FoodPOS.Data.Impresion.ServicioImpresion(Fabrica, Configuracion, Pedidos);
     }
 
     public async Task InitializeAsync()

@@ -47,6 +47,7 @@
                     <RadioButton x:Name="MenuUsuarios" Content="Usuarios" Style="{StaticResource BotonMenu}" GroupName="Menu" Checked="Menu_Seleccionado"/>
                     <RadioButton x:Name="MenuCajas" Content="Cajas" Style="{StaticResource BotonMenu}" GroupName="Menu" Checked="Menu_Seleccionado"/>
                     <RadioButton x:Name="MenuCortes" Content="Historial de cortes" Style="{StaticResource BotonMenu}" GroupName="Menu" Checked="Menu_Seleccionado"/>
+                    <RadioButton x:Name="MenuImpresion" Content="Impresoras y ticket" Style="{StaticResource BotonMenu}" GroupName="Menu" Checked="Menu_Seleccionado"/>
                 </StackPanel>
             </StackPanel>
         </Border>

@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using FoodPOS.App.Utilidades;
+using FoodPOS.Data.Impresion;
 using FoodPOS.Data.Servicios;
 using FoodPOS.Domain;
 using FoodPOS.Domain.Entidades;
@@ -15,6 +16,7 @@ public partial class VistaPedido : UserControl
     private readonly ServicioPedidos _pedidos = App.Servicios.GetRequiredService<ServicioPedidos>();
     private readonly ServicioCatalogo _catalogo = App.Servicios.GetRequiredService<ServicioCatalogo>();
     private readonly ServicioCaja _caja = App.Servicios.GetRequiredService<ServicioCaja>();
+    private readonly ServicioImpresion _impresion = App.Servicios.GetRequiredService<ServicioImpresion>();
     private readonly int _pedidoId;
     private Pedido? _pedido;
     private List<Producto> _menu = new();
@@ -283,7 +285,10 @@ public partial class VistaPedido : UserControl
         if (autorizacion.ShowDialog() != true) return;
         await _pedidos.CancelarRenglonAsync(renglon.Id, autorizacion.Motivo, Sesion.Usuario!.Id, autorizacion.AutorizoId);
         await CargarPedidoAsync();
-        Avisos.Exito(TxtMensaje, $"{renglon.NombreProducto} cancelado.");
+        // Se avisa a cocina que ya no lo prepare.
+        var problema = await IntentarImprimirAsync(() =>
+            _impresion.ImprimirComandaAsync(_pedidoId, new[] { renglon.Id }, Sesion.Terminal.Id, cancelacion: true, motivo: autorizacion.Motivo));
+        MostrarResultado($"{renglon.NombreProducto} cancelado.", problema);
     }
 
     // ===================== Botones de abajo =====================
@@ -292,8 +297,9 @@ public partial class VistaPedido : UserControl
     {
         var enviados = await _pedidos.EnviarACocinaAsync(_pedidoId, Sesion.Usuario!.Id);
         await CargarPedidoAsync();
-        // En la fase 5 aquí se imprime la comanda.
-        Avisos.Exito(TxtMensaje, enviados.Count == 1 ? "1 producto enviado a cocina." : $"{enviados.Count} productos enviados a cocina.");
+        var problema = await IntentarImprimirAsync(() =>
+            _impresion.ImprimirComandaAsync(_pedidoId, enviados.Select(d => d.Id).ToList(), Sesion.Terminal.Id));
+        MostrarResultado(enviados.Count == 1 ? "1 producto enviado a cocina." : $"{enviados.Count} productos enviados a cocina.", problema);
     });
 
     private async void Cobrar_Click(object boton, RoutedEventArgs evento) => await EjecutarAsync(async () =>
@@ -318,9 +324,17 @@ public partial class VistaPedido : UserControl
         }
 
         var resultado = cobro.Resultado;
+        // Comanda de lo que no se había enviado, ticket del cliente y cajón. Si falla, la venta ya quedó guardada.
+        var problema = await IntentarImprimirAsync(async () =>
+        {
+            await _impresion.ImprimirComandaAsync(_pedidoId, resultado.DetallesEnviados, Sesion.Terminal.Id);
+            await _impresion.ImprimirTicketCobroAsync(_pedidoId, Sesion.Terminal.Id,
+                new DatosCobroTicket(Sesion.Usuario!.Nombre, resultado.Recibido, resultado.Cambio, resultado.EfectivoRecibido));
+        });
         MessageBox.Show(
-            $"Pedido #{resultado.Folio} cobrado.\n\nTotal: {Numeros.Dinero(resultado.Total)}\nRecibido: {Numeros.Dinero(resultado.Recibido)}\n\nCAMBIO: {Numeros.Dinero(resultado.Cambio)}",
-            "Cobrado", MessageBoxButton.OK, MessageBoxImage.Information);
+            $"Pedido #{resultado.Folio} cobrado.\n\nTotal: {Numeros.Dinero(resultado.Total)}\nRecibido: {Numeros.Dinero(resultado.Recibido)}\n\nCAMBIO: {Numeros.Dinero(resultado.Cambio)}" +
+            (problema is null ? "" : $"\n\nAviso: la venta quedó guardada, pero no se pudo imprimir.\n{problema}"),
+            "Cobrado", MessageBoxButton.OK, problema is null ? MessageBoxImage.Information : MessageBoxImage.Warning);
         VolverAlSalon();
     });
 
@@ -341,7 +355,13 @@ public partial class VistaPedido : UserControl
         {
             var autorizacion = new VentanaAutorizacion($"Cancelar el pedido #{_pedido.Folio} completo", "Ya hay productos en cocina.");
             if (autorizacion.ShowDialog() != true) return;
+            var enCocina = _pedido.Detalles.Where(d => d.Estado == EstadoDetalle.Enviado).Select(d => d.Id).ToList();
             await _pedidos.CancelarPedidoAsync(_pedidoId, autorizacion.Motivo, Sesion.Usuario!.Id, autorizacion.AutorizoId);
+            var problema = await IntentarImprimirAsync(() =>
+                _impresion.ImprimirComandaAsync(_pedidoId, enCocina, Sesion.Terminal.Id, cancelacion: true, motivo: autorizacion.Motivo));
+            if (problema is not null)
+                MessageBox.Show($"El pedido se canceló, pero no se pudo avisar a cocina por la impresora:\n{problema}\n\nAvísales en persona.",
+                    "Aviso", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         else
         {
@@ -352,6 +372,35 @@ public partial class VistaPedido : UserControl
         }
         VolverAlSalon();
     });
+
+    private async void Cuenta_Click(object boton, RoutedEventArgs evento) => await EjecutarAsync(async () =>
+    {
+        var impresa = false;
+        var problema = await IntentarImprimirAsync(async () => impresa = await _impresion.ImprimirCuentaAsync(_pedidoId, Sesion.Terminal.Id));
+        if (problema is not null) Avisos.Error(TxtMensaje, problema);
+        else if (!impresa) Avisos.Error(TxtMensaje, "Esta PC no tiene impresora de tickets. Configúrala en Administración → Impresoras y ticket.");
+        else Avisos.Exito(TxtMensaje, "Cuenta impresa.");
+    });
+
+    /// <summary>Imprime sin detener la venta: si la impresora falla, devuelve el mensaje en lugar de lanzar el error.</summary>
+    private static async Task<string?> IntentarImprimirAsync(Func<Task> imprimir)
+    {
+        try
+        {
+            await imprimir();
+            return null;
+        }
+        catch (Exception error)
+        {
+            return FoodPOS.Data.ErroresBaseDatos.MensajeAmigable(error);
+        }
+    }
+
+    private void MostrarResultado(string exito, string? problemaImpresion)
+    {
+        if (problemaImpresion is null) Avisos.Exito(TxtMensaje, exito);
+        else Avisos.Error(TxtMensaje, $"{exito} Pero no se pudo imprimir: {problemaImpresion}");
+    }
 
     private void Volver_Click(object boton, RoutedEventArgs evento) => VolverAlSalon();
 

@@ -7,8 +7,9 @@
         <Border DockPanel.Dock="Bottom" Background="{StaticResource Tarjeta}" BorderBrush="{StaticResource Borde}"
                 BorderThickness="0,1,0,0" Padding="18,12">
             <DockPanel>
-                <TextBlock Text="La impresión del corte llega en la fase 5." Foreground="{StaticResource TextoGris}"
-                           FontSize="12" VerticalAlignment="Center"/>
+                <Button x:Name="BtnImprimir" Content="Imprimir" Style="{StaticResource BotonClaro}" Click="Imprimir_Click"/>
+                <TextBlock x:Name="TxtMensaje" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" Margin="4,0,8,0"
+                           DockPanel.Dock="Left" MaxWidth="300"/>
                 <Button Content="Cerrar" Style="{StaticResource BotonPrimario}" Margin="0" HorizontalAlignment="Right"
                         IsDefault="True" Click="Cerrar_Click"/>
             </DockPanel>

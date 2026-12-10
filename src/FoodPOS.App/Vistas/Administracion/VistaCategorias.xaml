@@ -19,6 +19,7 @@
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="Orden" Binding="{Binding Orden}" Width="80"/>
                     <DataGridTextColumn Header="Nombre" Binding="{Binding Nombre}" Width="*"/>
+                    <DataGridCheckBoxColumn Header="A cocina" Binding="{Binding EnviarACocina}" Width="90"/>
                     <DataGridCheckBoxColumn Header="Activa" Binding="{Binding Activo}" Width="80"/>
                 </DataGrid.Columns>
             </DataGrid>
@@ -36,6 +37,7 @@
                 <TextBox x:Name="TxtOrden" Style="{StaticResource CampoTexto}" Text="0"/>
 
                 <CheckBox x:Name="ChkActiva" Content="Activa (aparece al vender)" Style="{StaticResource Casilla}" IsChecked="True"/>
+                <CheckBox x:Name="ChkCocina" Content="Se imprime en la comanda de cocina" Style="{StaticResource Casilla}" IsChecked="True"/>
 
                 <TextBlock x:Name="TxtMensaje" Margin="0,14,0,0" TextWrapping="Wrap" FontSize="13"/>
 

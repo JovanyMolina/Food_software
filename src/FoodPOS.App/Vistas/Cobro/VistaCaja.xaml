@@ -81,6 +81,7 @@
                 <WrapPanel Margin="0,18,0,0">
                     <Button Content="+ Entrada de efectivo" Style="{StaticResource BotonClaro}" Click="Entrada_Click"/>
                     <Button Content="− Retiro de efectivo" Style="{StaticResource BotonClaro}" Click="Retiro_Click"/>
+                    <Button x:Name="BtnAbrirCajon" Content="Abrir cajón" Style="{StaticResource BotonClaro}" Click="AbrirCajon_Click"/>
                     <Button x:Name="BtnCorteX" Content="Corte X (parcial)" Style="{StaticResource BotonClaro}" Click="CorteX_Click"/>
                     <Button x:Name="BtnCorteZ" Content="Corte Z · Cerrar caja" Style="{StaticResource BotonPrimario}" Margin="0" Click="CorteZ_Click"/>
                 </WrapPanel>

@@ -71,6 +71,11 @@ Crea `appsettings.Local.json` junto a `FoodPOS.exe` (en desarrollo: `src/FoodPOS
 - `AplicarMigraciones`: ponlo en `true` **solo en el servidor**. Así, al actualizar la app, solo esa PC modifica las tablas.
 - **Caja**: cada PC que cobra necesita su caja. La primera vez que el administrador entra a **Caja** en esa PC, puede crearla ahí mismo. También se puede asignar desde **Administración → Cajas**. Una PC solo puede tener una caja. Las PCs de meseros no la necesitan.
 - **Ventas**: cualquier PC puede tomar pedidos. Para **cobrar**, la PC necesita su caja abierta y el usuario debe ser Cajero o Administrador. Lo que ya se envió a cocina solo se cancela con el PIN de un administrador.
+- **Impresoras**: se configuran en cada PC desde **Administración → Impresoras y ticket** (se guardan en la base de datos, por PC). Tipos:
+  - *Impresora de Windows*: térmica USB instalada en esa PC, o compartida desde otra (`\\SERVIDOR\Cocina`).
+  - *Impresora de red*: térmica con cable de red; se escribe su IP (puerto 9100).
+  - *Archivo de prueba*: guarda cada impresión como `.txt`, para probar sin impresora.
+  - El cajón de dinero va conectado a la impresora de tickets. En **Categorías** se marca qué va en la comanda de cocina (por ejemplo, las bebidas pueden no ir).
 
 ## 3. Ejecutar (desarrollo)
 
