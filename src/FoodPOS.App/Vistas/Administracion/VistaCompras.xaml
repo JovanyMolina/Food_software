@@ -1,0 +1,123 @@
+<UserControl x:Class="FoodPOS.App.Vistas.Administracion.VistaCompras"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Raiz">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="560"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ===== Historial ===== -->
+        <DockPanel Margin="0,0,20,0">
+            <TextBlock DockPanel.Dock="Top" Text="Compras" Style="{StaticResource Titulo}" Margin="0,0,0,14"/>
+            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                <StackPanel Margin="0,0,12,0">
+                    <TextBlock Text="Desde" Style="{StaticResource Etiqueta}" Margin="0,0,0,4"/>
+                    <DatePicker x:Name="FechaDesde" Width="150" FontSize="14"/>
+                </StackPanel>
+                <StackPanel Margin="0,0,12,0">
+                    <TextBlock Text="Hasta" Style="{StaticResource Etiqueta}" Margin="0,0,0,4"/>
+                    <DatePicker x:Name="FechaHasta" Width="150" FontSize="14"/>
+                </StackPanel>
+                <Button x:Name="BtnBuscar" Content="Buscar" Style="{StaticResource BotonClaro}" VerticalAlignment="Bottom" Click="Buscar_Click"/>
+            </WrapPanel>
+
+            <Border DockPanel.Dock="Bottom" Style="{StaticResource TarjetaBlanca}" Margin="0,12,0,0" Padding="14,10">
+                <StackPanel>
+                    <TextBlock x:Name="TxtTotalPeriodo" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextoOscuro}"/>
+                    <TextBlock x:Name="TxtDetalle" FontSize="13" Foreground="{StaticResource TextoOscuro}" TextWrapping="Wrap" Margin="0,6,0,0"
+                               Text="Elige una compra para ver lo que se compró."/>
+                </StackPanel>
+            </Border>
+
+            <DataGrid x:Name="TablaCompras" Style="{StaticResource Tabla}" SelectionChanged="Tabla_Seleccion">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="#" Binding="{Binding Id}" Width="50"/>
+                    <DataGridTextColumn Header="Fecha" Binding="{Binding Fecha}" Width="110"/>
+                    <DataGridTextColumn Header="Proveedor" Binding="{Binding Proveedor}" Width="*"/>
+                    <DataGridTextColumn Header="Factura" Binding="{Binding Factura}" Width="90"/>
+                    <DataGridTextColumn Header="Total" Binding="{Binding Total}" Width="100"/>
+                </DataGrid.Columns>
+            </DataGrid>
+        </DockPanel>
+
+        <!-- ===== Nueva compra ===== -->
+        <Border Grid.Column="1" Style="{StaticResource TarjetaBlanca}" Padding="0">
+            <DockPanel>
+                <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource Borde}" BorderThickness="0,1,0,0" Padding="18,12">
+                    <StackPanel>
+                        <TextBlock x:Name="TxtTotal" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource TextoOscuro}" Text="Total: $0.00"/>
+                        <TextBlock x:Name="TxtMensaje" TextWrapping="Wrap" FontSize="13" Margin="0,6,0,8"/>
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="BtnRegistrar" Content="Registrar compra" Style="{StaticResource BotonPrimario}" Margin="0,0,8,0" Click="Registrar_Click"/>
+                            <Button Content="Limpiar" Style="{StaticResource BotonClaro}" Click="Limpiar_Click"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="18">
+                        <TextBlock Text="Nueva compra" Style="{StaticResource Subtitulo}"/>
+                        <TextBlock Foreground="{StaticResource TextoGris}" FontSize="12" TextWrapping="Wrap"
+                                   Text="Suma a la existencia de los insumos y de los productos con inventario. El costo de cada insumo se promedia con lo que ya había."/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="150"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Proveedor" Style="{StaticResource Etiqueta}"/>
+                                <ComboBox x:Name="ListaProveedores" Style="{StaticResource CampoLista}" IsEditable="True"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Factura / nota" Style="{StaticResource Etiqueta}"/>
+                                <TextBox x:Name="TxtFactura" Style="{StaticResource CampoTexto}" MaxLength="40"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid Margin="0,14,0,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="80"/>
+                                <ColumnDefinition Width="90"/>
+                                <ColumnDefinition Width="80"/>
+                                <ColumnDefinition Width="40"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Artículo" Style="{StaticResource Etiqueta}" Margin="0"/>
+                            <TextBlock Grid.Column="1" Text="Cantidad" Style="{StaticResource Etiqueta}" Margin="0"/>
+                            <TextBlock Grid.Column="2" Text="Costo c/u" Style="{StaticResource Etiqueta}" Margin="0"/>
+                            <TextBlock Grid.Column="3" Text="Importe" Style="{StaticResource Etiqueta}" Margin="0"/>
+                        </Grid>
+                        <ItemsControl x:Name="ListaRenglones">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,0,0,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="80"/>
+                                            <ColumnDefinition Width="90"/>
+                                            <ColumnDefinition Width="80"/>
+                                            <ColumnDefinition Width="40"/>
+                                        </Grid.ColumnDefinitions>
+                                        <ComboBox Style="{StaticResource CampoLista}" Margin="0,0,6,0" DisplayMemberPath="Etiqueta" SelectedValuePath="Clave"
+                                                  ItemsSource="{Binding Articulos, ElementName=Raiz}" SelectedValue="{Binding Clave}"/>
+                                        <TextBox Grid.Column="1" Style="{StaticResource CampoTexto}" Margin="0,0,6,0" Text="{Binding Cantidad, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <TextBox Grid.Column="2" Style="{StaticResource CampoTexto}" Text="{Binding Costo, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <TextBlock Grid.Column="3" Text="{Binding Importe}" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                                        <Button Grid.Column="4" Content="✕" Style="{StaticResource BotonClaro}" Margin="0" ToolTip="Quitar" Click="Quitar_Click"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Content="+ Agregar artículo" Style="{StaticResource BotonClaro}" HorizontalAlignment="Left" Margin="0,4,0,0" Click="Agregar_Click"/>
+
+                        <TextBlock Text="Notas (opcional)" Style="{StaticResource Etiqueta}"/>
+                        <TextBox x:Name="TxtNotas" Style="{StaticResource CampoTexto}" MaxLength="200"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

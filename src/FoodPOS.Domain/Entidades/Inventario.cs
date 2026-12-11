@@ -24,8 +24,11 @@ public class MovimientoInventario
 public class AlertaInventario
 {
     public int Id { get; set; }
-    public int ProductoId { get; set; }
+    /// <summary>La alerta es de un producto o de un insumo (uno de los dos).</summary>
+    public int? ProductoId { get; set; }
     public Producto? Producto { get; set; }
+    public int? InsumoId { get; set; }
+    public Insumo? Insumo { get; set; }
     public string Mensaje { get; set; } = "";
     public decimal Existencia { get; set; }
     public DateTime Fecha { get; set; } = DateTime.UtcNow;

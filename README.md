@@ -76,6 +76,13 @@ Crea `appsettings.Local.json` junto a `FoodPOS.exe` (en desarrollo: `src/FoodPOS
   - *Impresora de red*: térmica con cable de red; se escribe su IP (puerto 9100).
   - *Archivo de prueba*: guarda cada impresión como `.txt`, para probar sin impresora.
   - El cajón de dinero va conectado a la impresora de tickets. En **Categorías** se marca qué va en la comanda de cocina (por ejemplo, las bebidas pueden no ir).
+- **Inventario** (hay dos formas y se pueden combinar):
+  - *Producto con inventario propio* (refrescos, cervezas, postres comprados): casilla **Controlar inventario** en Productos.
+  - *Insumos con receta* (platillos): en **Administración → Insumos** se da de alta la materia prima (carne, tortilla, queso…) con su unidad, mínimo y costo. En **Productos → Editar receta** se dice cuánto lleva UNA unidad, y ahí se ve su costo y su margen. Al mandar a cocina (o al cobrar) se descuentan los insumos; si se cancela, regresan. La existencia puede quedar en negativo: una venta nunca se detiene por el inventario.
+  - **Compras**: cada compra a un proveedor suma a la existencia. El costo de cada insumo se vuelve el promedio ponderado con lo que ya había.
+  - **Merma** (en Insumos): lo que se desperdició o caducó, siempre con un motivo.
+  - **Conteo físico**: se escribe lo que realmente hay. Al guardar, cada existencia queda en lo contado y la diferencia, con su valor en dinero, queda guardada en el historial.
+  - Los insumos también generan alertas cuando llegan a su mínimo.
 - **Reportes y tickets**:
   - **Administración → Reportes de ventas** muestra cualquier rango de fechas: productos, categorías, por día, por hora, formas de pago, meseros y tipo de pedido. **Exportar a Excel** guarda todo en un `.csv`.
   - El menú **Tickets** (Cajero y Administrador) busca tickets por fecha o folio y los **reimprime** con la marca "REIMPRESIÓN". Cada reimpresión queda en la bitácora.

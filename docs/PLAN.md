@@ -53,7 +53,7 @@ conectadas a un servidor **PostgreSQL** dentro del mismo local.
 | 4 | Ventas: salón de mesas, pedidos por mesa, para llevar y domicilio, extras y notas, envío a cocina, cobro con pagos mixtos, descuento y propina, cancelaciones autorizadas por un administrador | ✅ Hecho |
 | 5 | Impresión ESC/POS: ticket, cuenta, comanda a cocina (y aviso de cancelación), cortes, apertura del cajón; impresoras de Windows, de red o archivo de prueba, configurables por PC | ✅ Hecho |
 | 6 | Reportes de ventas por rango (productos, categorías, día, hora, pago, mesero) con exportación a Excel; búsqueda y reimpresión de tickets; respaldos con `pg_dump` (manual y automático, copia a USB) | ✅ Hecho |
-| 7 | Inventario avanzado: recetas e insumos, entradas por compra, conteo físico | Pendiente |
+| 7 | Inventario avanzado: insumos con costo promedio, recetas por producto (se descuentan al vender), compras a proveedores, mermas y conteo físico con diferencias | ✅ Hecho |
 | 8 | **Facturación electrónica CFDI 4.0** (ver abajo) | Planeado, para más adelante |
 
 ## Fase 8: Facturación electrónica (CFDI 4.0), planeada para más adelante

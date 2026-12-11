@@ -1,0 +1,135 @@
+<UserControl x:Class="FoodPOS.App.Vistas.Administracion.VistaInsumos"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="380"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ===== Lista ===== -->
+        <DockPanel Margin="0,0,20,0">
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                <TextBlock Text="Insumos" Style="{StaticResource Titulo}" VerticalAlignment="Center"/>
+                <Button DockPanel.Dock="Right" Content="+ Nuevo insumo" Style="{StaticResource BotonPrimario}" Margin="0"
+                        HorizontalAlignment="Right" Click="Nuevo_Click"/>
+            </DockPanel>
+            <TextBlock DockPanel.Dock="Top" Foreground="{StaticResource TextoGris}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,10"
+                       Text="Materia prima que se descuenta con las recetas de los productos (Productos → Editar receta). Se surte en Compras y se corrige en Conteo físico."/>
+            <CheckBox x:Name="ChkInactivos" DockPanel.Dock="Top" Content="Mostrar inactivos" Style="{StaticResource Casilla}" Margin="0,0,0,10"
+                      Click="Inactivos_Click"/>
+
+            <Border DockPanel.Dock="Bottom" Style="{StaticResource TarjetaBlanca}" Margin="0,12,0,0" Padding="14,10">
+                <WrapPanel>
+                    <TextBlock x:Name="TxtValorInventario" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextoOscuro}" Margin="0,0,28,0"/>
+                    <TextBlock x:Name="TxtBajos" FontSize="14" Foreground="{StaticResource Alerta}"/>
+                </WrapPanel>
+            </Border>
+
+            <DataGrid x:Name="TablaInsumos" Style="{StaticResource Tabla}" SelectionChanged="Tabla_Seleccion">
+                <DataGrid.RowStyle>
+                    <Style TargetType="DataGridRow">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding StockBajo}" Value="True">
+                                <Setter Property="Background" Value="#FDECEC"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Activo}" Value="False">
+                                <Setter Property="Foreground" Value="#9CA3AF"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </DataGrid.RowStyle>
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Insumo" Binding="{Binding Nombre}" Width="2*"/>
+                    <DataGridTextColumn Header="Existencia" Binding="{Binding Existencia}" Width="120"/>
+                    <DataGridTextColumn Header="Mínimo" Binding="{Binding Minimo}" Width="90"/>
+                    <DataGridTextColumn Header="Costo / unidad" Binding="{Binding Costo}" Width="120"/>
+                    <DataGridTextColumn Header="Valor" Binding="{Binding Valor}" Width="110"/>
+                </DataGrid.Columns>
+            </DataGrid>
+        </DockPanel>
+
+        <!-- ===== Formulario ===== -->
+        <Border Grid.Column="1" Style="{StaticResource TarjetaBlanca}" Padding="0">
+            <DockPanel>
+                <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource Borde}" BorderThickness="0,1,0,0" Padding="18,12">
+                    <StackPanel>
+                        <TextBlock x:Name="TxtMensaje" TextWrapping="Wrap" FontSize="13" Margin="0,0,0,8"/>
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="BtnGuardar" Content="Guardar" Style="{StaticResource BotonPrimario}" Margin="0,0,8,0" Click="Guardar_Click"/>
+                            <Button Content="Limpiar" Style="{StaticResource BotonClaro}" Click="Nuevo_Click"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="18">
+                        <TextBlock x:Name="TxtTituloFormulario" Text="Nuevo insumo" Style="{StaticResource Subtitulo}"/>
+
+                        <TextBlock Text="Nombre" Style="{StaticResource Etiqueta}"/>
+                        <TextBox x:Name="TxtNombre" Style="{StaticResource CampoTexto}" MaxLength="80"/>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Unidad" Style="{StaticResource Etiqueta}"/>
+                                <ComboBox x:Name="ListaUnidades" Style="{StaticResource CampoLista}" IsEditable="True" Text="kg"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Avisar cuando queden" Style="{StaticResource Etiqueta}"/>
+                                <TextBox x:Name="TxtMinimo" Style="{StaticResource CampoTexto}" Text="0"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Text="Costo por unidad" Style="{StaticResource Etiqueta}"/>
+                        <TextBox x:Name="TxtCosto" Style="{StaticResource CampoTexto}" Text="0"/>
+                        <TextBlock Foreground="{StaticResource TextoGris}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"
+                                   Text="Se actualiza solo con cada compra (promedio). Sirve para calcular el costo de las recetas."/>
+
+                        <StackPanel x:Name="PanelExistenciaInicial">
+                            <TextBlock Text="Existencia actual (lo que tienes hoy)" Style="{StaticResource Etiqueta}"/>
+                            <TextBox x:Name="TxtExistenciaInicial" Style="{StaticResource CampoTexto}" Text="0"/>
+                        </StackPanel>
+
+                        <CheckBox x:Name="ChkActivo" Content="Activo" Style="{StaticResource Casilla}" IsChecked="True"/>
+
+                        <!-- Insumo existente -->
+                        <Border x:Name="PanelExistencia" Background="{StaticResource FondoClaro}" CornerRadius="8" Padding="12" Margin="0,16,0,0"
+                                Visibility="Collapsed">
+                            <StackPanel>
+                                <TextBlock Text="Existencia" Style="{StaticResource Etiqueta}" Margin="0"/>
+                                <TextBlock x:Name="TxtExistenciaActual" FontSize="26" FontWeight="SemiBold" Foreground="{StaticResource TextoOscuro}"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                    <Button x:Name="BtnMerma" Content="Registrar merma" Style="{StaticResource BotonClaro}" Click="Merma_Click"
+                                            ToolTip="Desperdicio, caducidad, se cayó..."/>
+                                </StackPanel>
+                                <TextBlock Text="Últimos movimientos" Style="{StaticResource Etiqueta}"/>
+                                <ItemsControl x:Name="ListaMovimientos" Margin="0,4,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,2">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="80"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="70"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding Fecha}" FontSize="12" Foreground="{StaticResource TextoGris}"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding Concepto}" FontSize="12" TextTrimming="CharacterEllipsis"
+                                                           ToolTip="{Binding Concepto}"/>
+                                                <TextBlock Grid.Column="2" Text="{Binding Cantidad}" FontSize="12" TextAlignment="Right" FontWeight="SemiBold"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

@@ -19,4 +19,4 @@ public enum TipoMovimientoCaja { Entrada, Salida }
 
 public enum FormaPago { Efectivo, Tarjeta, Transferencia }
 
-public enum TipoMovimientoInventario { Entrada, Venta, Ajuste, Cancelacion }
+public enum TipoMovimientoInventario { Entrada, Venta, Ajuste, Cancelacion, Merma }

@@ -29,6 +29,8 @@ public class BaseDatosPruebas : IAsyncLifetime
     public ServicioConfiguracion Configuracion { get; }
     public FoodPOS.Data.Impresion.ServicioImpresion Impresion { get; }
     public ServicioReportes Reportes { get; }
+    public ServicioInsumos Insumos { get; }
+    public ServicioCompras Compras { get; }
     /// <summary>Cadena de conexión a la base de pruebas (para los respaldos con pg_dump).</summary>
     public string CadenaConexion { get; }
 
@@ -53,6 +55,8 @@ public class BaseDatosPruebas : IAsyncLifetime
         Configuracion = new ServicioConfiguracion(Fabrica);
         Impresion = new FoodPOS.Data.Impresion.ServicioImpresion(Fabrica, Configuracion, Pedidos);
         Reportes = new ServicioReportes(Fabrica);
+        Insumos = new ServicioInsumos(Fabrica);
+        Compras = new ServicioCompras(Fabrica);
     }
 
     public async Task InitializeAsync()
@@ -117,6 +121,21 @@ public class BaseDatosPruebas : IAsyncLifetime
     {
         await using var bd = await Fabrica.CreateDbContextAsync();
         return await bd.Productos.AsNoTracking().SingleAsync(p => p.Id == id);
+    }
+
+    public async Task<Insumo> CrearInsumoAsync(decimal existencia = 0, decimal minimo = 0, decimal costo = 0, string unidad = "kg") =>
+        await Insumos.GuardarInsumoAsync(new DatosInsumo(0, Unico("Insumo"), unidad, minimo, true, existencia, costo), null);
+
+    public async Task<Insumo> LeerInsumoAsync(int id)
+    {
+        await using var bd = await Fabrica.CreateDbContextAsync();
+        return await bd.Insumos.AsNoTracking().SingleAsync(i => i.Id == id);
+    }
+
+    public async Task<List<AlertaInventario>> AlertasDeInsumoAsync(int insumoId)
+    {
+        await using var bd = await Fabrica.CreateDbContextAsync();
+        return await bd.AlertasInventario.AsNoTracking().Where(a => a.InsumoId == insumoId).ToListAsync();
     }
 
     public async Task<List<AlertaInventario>> AlertasDeAsync(int productoId)

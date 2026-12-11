@@ -52,6 +52,7 @@
                     <DataGridTextColumn Header="Producto" Binding="{Binding Nombre}" Width="2*"/>
                     <DataGridTextColumn Header="Categoría" Binding="{Binding Categoria}" Width="*"/>
                     <DataGridTextColumn Header="Precio" Binding="{Binding Precio}" Width="100"/>
+                    <DataGridTextColumn Header="Costo receta" Binding="{Binding Costo}" Width="110"/>
                     <DataGridTextColumn Header="Inventario" Binding="{Binding Existencia}" Width="110"/>
                     <DataGridTextColumn Header="Mínimo" Binding="{Binding Minimo}" Width="90"/>
                 </DataGrid.Columns>
@@ -148,6 +149,17 @@
                                         </StackPanel>
                                     </Grid>
                                 </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- ===== Receta (insumos) ===== -->
+                        <Border Background="{StaticResource FondoClaro}" CornerRadius="8" Padding="12" Margin="0,12,0,0">
+                            <StackPanel>
+                                <TextBlock Text="Receta (insumos)" FontWeight="SemiBold" Foreground="{StaticResource TextoOscuro}"/>
+                                <TextBlock x:Name="TxtResumenReceta" Foreground="{StaticResource TextoGris}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"
+                                           Text="Guarda el producto para poder agregarle su receta."/>
+                                <Button x:Name="BtnReceta" Content="Editar receta" Style="{StaticResource BotonClaro}" HorizontalAlignment="Left"
+                                        Margin="0,8,0,0" IsEnabled="False" Click="Receta_Click"/>
                             </StackPanel>
                         </Border>
 

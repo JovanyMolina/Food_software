@@ -37,6 +37,14 @@ public class ContextoPos : DbContext
     public DbSet<MovimientoInventario> MovimientosInventario => Set<MovimientoInventario>();
     public DbSet<AlertaInventario> AlertasInventario => Set<AlertaInventario>();
 
+    public DbSet<Insumo> Insumos => Set<Insumo>();
+    public DbSet<RecetaRenglon> RecetaRenglones => Set<RecetaRenglon>();
+    public DbSet<MovimientoInsumo> MovimientosInsumo => Set<MovimientoInsumo>();
+    public DbSet<Compra> Compras => Set<Compra>();
+    public DbSet<CompraRenglon> CompraRenglones => Set<CompraRenglon>();
+    public DbSet<ConteoInventario> ConteosInventario => Set<ConteoInventario>();
+    public DbSet<ConteoRenglon> ConteoRenglones => Set<ConteoRenglon>();
+
     // ConfigureConventions y OnModelCreating son nombres fijos de Entity Framework (no se pueden traducir).
     protected override void ConfigureConventions(ModelConfigurationBuilder convenciones)
     {
@@ -234,9 +242,90 @@ public class ContextoPos : DbContext
             tabla.Property(a => a.Mensaje).HasMaxLength(200).IsRequired();
             tabla.Property(a => a.Existencia).HasPrecision(12, 3);
             tabla.HasOne(a => a.AtendidaPor).WithMany().HasForeignKey(a => a.AtendidaPorId).OnDelete(DeleteBehavior.Restrict);
-            // Una sola alerta pendiente por producto.
+            // Una sola alerta pendiente por producto y una por insumo.
             tabla.HasIndex(a => a.ProductoId).IsUnique().HasFilter("atendida = false")
                 .HasDatabaseName("ux_alertas_inventario_pendiente");
+            tabla.HasIndex(a => a.InsumoId).IsUnique().HasFilter("atendida = false AND insumo_id IS NOT NULL")
+                .HasDatabaseName("ux_alertas_inventario_insumo_pendiente");
+            tabla.HasOne(a => a.Insumo).WithMany().HasForeignKey(a => a.InsumoId).OnDelete(DeleteBehavior.Cascade);
+            tabla.HasOne(a => a.Producto).WithMany().HasForeignKey(a => a.ProductoId).OnDelete(DeleteBehavior.Cascade);
+            tabla.ToTable(t => t.HasCheckConstraint("ck_alertas_inventario_origen", "(producto_id IS NULL) <> (insumo_id IS NULL)"));
+        });
+
+        // ---------- Insumos, recetas, compras y conteos (fase 7) ----------
+        modelo.Entity<Insumo>(tabla =>
+        {
+            tabla.Property(i => i.Nombre).HasMaxLength(80).IsRequired();
+            tabla.Property(i => i.Unidad).HasMaxLength(10).IsRequired();
+            tabla.Property(i => i.Existencia).HasPrecision(12, 3);
+            tabla.Property(i => i.StockMinimo).HasPrecision(12, 3);
+            tabla.Property(i => i.CostoUnitario).HasPrecision(12, 4);
+            tabla.Property(i => i.VersionFila).IsRowVersion();
+            tabla.HasIndex(i => i.Nombre).IsUnique();
+            tabla.ToTable(t => t.HasCheckConstraint("ck_insumos_costo", "costo_unitario >= 0"));
+        });
+
+        modelo.Entity<RecetaRenglon>(tabla =>
+        {
+            tabla.ToTable("receta_renglones", t => t.HasCheckConstraint("ck_receta_renglones_cantidad", "cantidad > 0"));
+            tabla.Property(r => r.Cantidad).HasPrecision(12, 4);
+            tabla.HasOne(r => r.Producto).WithMany().HasForeignKey(r => r.ProductoId).OnDelete(DeleteBehavior.Cascade);
+            tabla.HasOne(r => r.Insumo).WithMany().HasForeignKey(r => r.InsumoId).OnDelete(DeleteBehavior.Restrict);
+            tabla.HasIndex(r => new { r.ProductoId, r.InsumoId }).IsUnique();
+        });
+
+        modelo.Entity<MovimientoInsumo>(tabla =>
+        {
+            tabla.ToTable("movimientos_insumo");
+            tabla.Property(m => m.Cantidad).HasPrecision(12, 3);
+            tabla.Property(m => m.ExistenciaResultante).HasPrecision(12, 3);
+            tabla.Property(m => m.Referencia).HasMaxLength(100);
+            tabla.HasOne(m => m.Insumo).WithMany().HasForeignKey(m => m.InsumoId).OnDelete(DeleteBehavior.Cascade);
+            tabla.HasIndex(m => new { m.InsumoId, m.Fecha });
+        });
+
+        modelo.Entity<Compra>(tabla =>
+        {
+            tabla.Property(c => c.Proveedor).HasMaxLength(100);
+            tabla.Property(c => c.Factura).HasMaxLength(40);
+            tabla.Property(c => c.Notas).HasMaxLength(200);
+            tabla.HasOne(c => c.Usuario).WithMany().HasForeignKey(c => c.UsuarioId).OnDelete(DeleteBehavior.Restrict);
+            tabla.HasIndex(c => c.Fecha);
+        });
+
+        modelo.Entity<CompraRenglon>(tabla =>
+        {
+            tabla.ToTable("compra_renglones", t =>
+            {
+                t.HasCheckConstraint("ck_compra_renglones_origen", "(producto_id IS NULL) <> (insumo_id IS NULL)");
+                t.HasCheckConstraint("ck_compra_renglones_cantidad", "cantidad > 0 AND costo_unitario >= 0");
+            });
+            tabla.Property(r => r.Descripcion).HasMaxLength(100).IsRequired();
+            tabla.Property(r => r.Cantidad).HasPrecision(12, 3);
+            tabla.Property(r => r.CostoUnitario).HasPrecision(12, 4);
+            tabla.HasOne(r => r.Compra).WithMany(c => c.Renglones).HasForeignKey(r => r.CompraId).OnDelete(DeleteBehavior.Cascade);
+            tabla.HasOne(r => r.Insumo).WithMany().HasForeignKey(r => r.InsumoId).OnDelete(DeleteBehavior.Restrict);
+            tabla.HasOne(r => r.Producto).WithMany().HasForeignKey(r => r.ProductoId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelo.Entity<ConteoInventario>(tabla =>
+        {
+            tabla.ToTable("conteos_inventario");
+            tabla.Property(c => c.Notas).HasMaxLength(200);
+            tabla.HasOne(c => c.Usuario).WithMany().HasForeignKey(c => c.UsuarioId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelo.Entity<ConteoRenglon>(tabla =>
+        {
+            tabla.ToTable("conteo_renglones", t => t.HasCheckConstraint("ck_conteo_renglones_origen", "(producto_id IS NULL) <> (insumo_id IS NULL)"));
+            tabla.Property(r => r.Descripcion).HasMaxLength(100).IsRequired();
+            tabla.Property(r => r.Esperado).HasPrecision(12, 3);
+            tabla.Property(r => r.Contado).HasPrecision(12, 3);
+            tabla.Property(r => r.Diferencia).HasPrecision(12, 3);
+            tabla.Property(r => r.CostoUnitario).HasPrecision(12, 4);
+            tabla.HasOne(r => r.Conteo).WithMany(c => c.Renglones).HasForeignKey(r => r.ConteoId).OnDelete(DeleteBehavior.Cascade);
+            tabla.HasOne(r => r.Insumo).WithMany().HasForeignKey(r => r.InsumoId).OnDelete(DeleteBehavior.Restrict);
+            tabla.HasOne(r => r.Producto).WithMany().HasForeignKey(r => r.ProductoId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

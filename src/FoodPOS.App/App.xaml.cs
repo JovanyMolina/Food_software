@@ -43,6 +43,8 @@ public partial class App : Application
                 servicios.AddSingleton<ServicioConfiguracion>();
                 servicios.AddSingleton<FoodPOS.Data.Impresion.ServicioImpresion>();
                 servicios.AddSingleton<ServicioReportes>();
+                servicios.AddSingleton<ServicioInsumos>();
+                servicios.AddSingleton<ServicioCompras>();
                 var opcionesRespaldo = contexto.Configuration.GetSection("Respaldos").Get<OpcionesRespaldo>() ?? new OpcionesRespaldo();
                 servicios.AddSingleton(proveedor => new ServicioRespaldos(
                     proveedor.GetRequiredService<IDbContextFactory<ContextoPos>>(), cadenaConexion, opcionesRespaldo));

@@ -54,13 +54,17 @@ namespace FoodPOS.Data.Migraciones
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("fecha_atendida");
 
+                    b.Property<int?>("InsumoId")
+                        .HasColumnType("integer")
+                        .HasColumnName("insumo_id");
+
                     b.Property<string>("Mensaje")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
                         .HasColumnName("mensaje");
 
-                    b.Property<int>("ProductoId")
+                    b.Property<int?>("ProductoId")
                         .HasColumnType("integer")
                         .HasColumnName("producto_id");
 
@@ -70,12 +74,20 @@ namespace FoodPOS.Data.Migraciones
                     b.HasIndex("AtendidaPorId")
                         .HasDatabaseName("ix_alertas_inventario_atendida_por_id");
 
+                    b.HasIndex("InsumoId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_alertas_inventario_insumo_pendiente")
+                        .HasFilter("atendida = false AND insumo_id IS NOT NULL");
+
                     b.HasIndex("ProductoId")
                         .IsUnique()
                         .HasDatabaseName("ux_alertas_inventario_pendiente")
                         .HasFilter("atendida = false");
 
-                    b.ToTable("alertas_inventario", (string)null);
+                    b.ToTable("alertas_inventario", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_alertas_inventario_origen", "(producto_id IS NULL) <> (insumo_id IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("FoodPOS.Domain.Entidades.Arqueo", b =>
@@ -283,6 +295,117 @@ namespace FoodPOS.Data.Migraciones
                     b.ToTable("categorias", (string)null);
                 });
 
+            modelBuilder.Entity("FoodPOS.Domain.Entidades.Compra", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Factura")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("factura");
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha");
+
+                    b.Property<string>("Notas")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("notas");
+
+                    b.Property<string>("Proveedor")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("proveedor");
+
+                    b.Property<decimal>("Total")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("total");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("integer")
+                        .HasColumnName("usuario_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_compras");
+
+                    b.HasIndex("Fecha")
+                        .HasDatabaseName("ix_compras_fecha");
+
+                    b.HasIndex("UsuarioId")
+                        .HasDatabaseName("ix_compras_usuario_id");
+
+                    b.ToTable("compras", (string)null);
+                });
+
+            modelBuilder.Entity("FoodPOS.Domain.Entidades.CompraRenglon", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Cantidad")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)")
+                        .HasColumnName("cantidad");
+
+                    b.Property<int>("CompraId")
+                        .HasColumnType("integer")
+                        .HasColumnName("compra_id");
+
+                    b.Property<decimal>("CostoUnitario")
+                        .HasPrecision(12, 4)
+                        .HasColumnType("numeric(12,4)")
+                        .HasColumnName("costo_unitario");
+
+                    b.Property<string>("Descripcion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("descripcion");
+
+                    b.Property<decimal>("Importe")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("importe");
+
+                    b.Property<int?>("InsumoId")
+                        .HasColumnType("integer")
+                        .HasColumnName("insumo_id");
+
+                    b.Property<int?>("ProductoId")
+                        .HasColumnType("integer")
+                        .HasColumnName("producto_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_compra_renglones");
+
+                    b.HasIndex("CompraId")
+                        .HasDatabaseName("ix_compra_renglones_compra_id");
+
+                    b.HasIndex("InsumoId")
+                        .HasDatabaseName("ix_compra_renglones_insumo_id");
+
+                    b.HasIndex("ProductoId")
+                        .HasDatabaseName("ix_compra_renglones_producto_id");
+
+                    b.ToTable("compra_renglones", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_compra_renglones_cantidad", "cantidad > 0 AND costo_unitario >= 0");
+
+                            t.HasCheckConstraint("ck_compra_renglones_origen", "(producto_id IS NULL) <> (insumo_id IS NULL)");
+                        });
+                });
+
             modelBuilder.Entity("FoodPOS.Domain.Entidades.Configuracion", b =>
                 {
                     b.Property<string>("Clave")
@@ -299,6 +422,161 @@ namespace FoodPOS.Data.Migraciones
                         .HasName("pk_configuraciones");
 
                     b.ToTable("configuraciones", (string)null);
+                });
+
+            modelBuilder.Entity("FoodPOS.Domain.Entidades.ConteoInventario", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha");
+
+                    b.Property<string>("Notas")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("notas");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("integer")
+                        .HasColumnName("usuario_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_conteos_inventario");
+
+                    b.HasIndex("UsuarioId")
+                        .HasDatabaseName("ix_conteos_inventario_usuario_id");
+
+                    b.ToTable("conteos_inventario", (string)null);
+                });
+
+            modelBuilder.Entity("FoodPOS.Domain.Entidades.ConteoRenglon", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Contado")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)")
+                        .HasColumnName("contado");
+
+                    b.Property<int>("ConteoId")
+                        .HasColumnType("integer")
+                        .HasColumnName("conteo_id");
+
+                    b.Property<decimal>("CostoUnitario")
+                        .HasPrecision(12, 4)
+                        .HasColumnType("numeric(12,4)")
+                        .HasColumnName("costo_unitario");
+
+                    b.Property<string>("Descripcion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("descripcion");
+
+                    b.Property<decimal>("Diferencia")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)")
+                        .HasColumnName("diferencia");
+
+                    b.Property<decimal>("Esperado")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)")
+                        .HasColumnName("esperado");
+
+                    b.Property<int?>("InsumoId")
+                        .HasColumnType("integer")
+                        .HasColumnName("insumo_id");
+
+                    b.Property<int?>("ProductoId")
+                        .HasColumnType("integer")
+                        .HasColumnName("producto_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_conteo_renglones");
+
+                    b.HasIndex("ConteoId")
+                        .HasDatabaseName("ix_conteo_renglones_conteo_id");
+
+                    b.HasIndex("InsumoId")
+                        .HasDatabaseName("ix_conteo_renglones_insumo_id");
+
+                    b.HasIndex("ProductoId")
+                        .HasDatabaseName("ix_conteo_renglones_producto_id");
+
+                    b.ToTable("conteo_renglones", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_conteo_renglones_origen", "(producto_id IS NULL) <> (insumo_id IS NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("FoodPOS.Domain.Entidades.Insumo", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("activo");
+
+                    b.Property<decimal>("CostoUnitario")
+                        .HasPrecision(12, 4)
+                        .HasColumnType("numeric(12,4)")
+                        .HasColumnName("costo_unitario");
+
+                    b.Property<decimal>("Existencia")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)")
+                        .HasColumnName("existencia");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("nombre");
+
+                    b.Property<decimal>("StockMinimo")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)")
+                        .HasColumnName("stock_minimo");
+
+                    b.Property<string>("Unidad")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("unidad");
+
+                    b.Property<uint>("VersionFila")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_insumos");
+
+                    b.HasIndex("Nombre")
+                        .IsUnique()
+                        .HasDatabaseName("ix_insumos_nombre");
+
+                    b.ToTable("insumos", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_insumos_costo", "costo_unitario >= 0");
+                        });
                 });
 
             modelBuilder.Entity("FoodPOS.Domain.Entidades.Mesa", b =>
@@ -435,6 +713,60 @@ namespace FoodPOS.Data.Migraciones
                         {
                             t.HasCheckConstraint("ck_movimientos_caja_monto", "monto > 0");
                         });
+                });
+
+            modelBuilder.Entity("FoodPOS.Domain.Entidades.MovimientoInsumo", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("Cantidad")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)")
+                        .HasColumnName("cantidad");
+
+                    b.Property<decimal>("ExistenciaResultante")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)")
+                        .HasColumnName("existencia_resultante");
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha");
+
+                    b.Property<int>("InsumoId")
+                        .HasColumnType("integer")
+                        .HasColumnName("insumo_id");
+
+                    b.Property<string>("Referencia")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("referencia");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("tipo");
+
+                    b.Property<int?>("UsuarioId")
+                        .HasColumnType("integer")
+                        .HasColumnName("usuario_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_movimientos_insumo");
+
+                    b.HasIndex("UsuarioId")
+                        .HasDatabaseName("ix_movimientos_insumo_usuario_id");
+
+                    b.HasIndex("InsumoId", "Fecha")
+                        .HasDatabaseName("ix_movimientos_insumo_insumo_id_fecha");
+
+                    b.ToTable("movimientos_insumo", (string)null);
                 });
 
             modelBuilder.Entity("FoodPOS.Domain.Entidades.MovimientoInventario", b =>
@@ -847,6 +1179,44 @@ namespace FoodPOS.Data.Migraciones
                         });
                 });
 
+            modelBuilder.Entity("FoodPOS.Domain.Entidades.RecetaRenglon", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Cantidad")
+                        .HasPrecision(12, 4)
+                        .HasColumnType("numeric(12,4)")
+                        .HasColumnName("cantidad");
+
+                    b.Property<int>("InsumoId")
+                        .HasColumnType("integer")
+                        .HasColumnName("insumo_id");
+
+                    b.Property<int>("ProductoId")
+                        .HasColumnType("integer")
+                        .HasColumnName("producto_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_receta_renglones");
+
+                    b.HasIndex("InsumoId")
+                        .HasDatabaseName("ix_receta_renglones_insumo_id");
+
+                    b.HasIndex("ProductoId", "InsumoId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_receta_renglones_producto_id_insumo_id");
+
+                    b.ToTable("receta_renglones", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_receta_renglones_cantidad", "cantidad > 0");
+                        });
+                });
+
             modelBuilder.Entity("FoodPOS.Domain.Entidades.SesionCaja", b =>
                 {
                     b.Property<int>("Id")
@@ -1022,14 +1392,21 @@ namespace FoodPOS.Data.Migraciones
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_alertas_inventario_usuarios_atendida_por_id");
 
+                    b.HasOne("FoodPOS.Domain.Entidades.Insumo", "Insumo")
+                        .WithMany()
+                        .HasForeignKey("InsumoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_alertas_inventario_insumos_insumo_id");
+
                     b.HasOne("FoodPOS.Domain.Entidades.Producto", "Producto")
                         .WithMany()
                         .HasForeignKey("ProductoId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
                         .HasConstraintName("fk_alertas_inventario_productos_producto_id");
 
                     b.Navigation("AtendidaPor");
+
+                    b.Navigation("Insumo");
 
                     b.Navigation("Producto");
                 });
@@ -1112,6 +1489,86 @@ namespace FoodPOS.Data.Migraciones
                     b.Navigation("Solicito");
                 });
 
+            modelBuilder.Entity("FoodPOS.Domain.Entidades.Compra", b =>
+                {
+                    b.HasOne("FoodPOS.Domain.Entidades.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_compras_usuarios_usuario_id");
+
+                    b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("FoodPOS.Domain.Entidades.CompraRenglon", b =>
+                {
+                    b.HasOne("FoodPOS.Domain.Entidades.Compra", "Compra")
+                        .WithMany("Renglones")
+                        .HasForeignKey("CompraId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_compra_renglones_compras_compra_id");
+
+                    b.HasOne("FoodPOS.Domain.Entidades.Insumo", "Insumo")
+                        .WithMany()
+                        .HasForeignKey("InsumoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_compra_renglones_insumos_insumo_id");
+
+                    b.HasOne("FoodPOS.Domain.Entidades.Producto", "Producto")
+                        .WithMany()
+                        .HasForeignKey("ProductoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_compra_renglones_productos_producto_id");
+
+                    b.Navigation("Compra");
+
+                    b.Navigation("Insumo");
+
+                    b.Navigation("Producto");
+                });
+
+            modelBuilder.Entity("FoodPOS.Domain.Entidades.ConteoInventario", b =>
+                {
+                    b.HasOne("FoodPOS.Domain.Entidades.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_conteos_inventario_usuarios_usuario_id");
+
+                    b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("FoodPOS.Domain.Entidades.ConteoRenglon", b =>
+                {
+                    b.HasOne("FoodPOS.Domain.Entidades.ConteoInventario", "Conteo")
+                        .WithMany("Renglones")
+                        .HasForeignKey("ConteoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_conteo_renglones_conteos_inventario_conteo_id");
+
+                    b.HasOne("FoodPOS.Domain.Entidades.Insumo", "Insumo")
+                        .WithMany()
+                        .HasForeignKey("InsumoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_conteo_renglones_insumos_insumo_id");
+
+                    b.HasOne("FoodPOS.Domain.Entidades.Producto", "Producto")
+                        .WithMany()
+                        .HasForeignKey("ProductoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_conteo_renglones_productos_producto_id");
+
+                    b.Navigation("Conteo");
+
+                    b.Navigation("Insumo");
+
+                    b.Navigation("Producto");
+                });
+
             modelBuilder.Entity("FoodPOS.Domain.Entidades.Modificador", b =>
                 {
                     b.HasOne("FoodPOS.Domain.Entidades.Producto", "Producto")
@@ -1141,6 +1598,25 @@ namespace FoodPOS.Data.Migraciones
                         .HasConstraintName("fk_movimientos_caja_usuarios_usuario_id");
 
                     b.Navigation("SesionCaja");
+
+                    b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("FoodPOS.Domain.Entidades.MovimientoInsumo", b =>
+                {
+                    b.HasOne("FoodPOS.Domain.Entidades.Insumo", "Insumo")
+                        .WithMany()
+                        .HasForeignKey("InsumoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_movimientos_insumo_insumos_insumo_id");
+
+                    b.HasOne("FoodPOS.Domain.Entidades.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .HasConstraintName("fk_movimientos_insumo_usuarios_usuario_id");
+
+                    b.Navigation("Insumo");
 
                     b.Navigation("Usuario");
                 });
@@ -1274,6 +1750,27 @@ namespace FoodPOS.Data.Migraciones
                     b.Navigation("Categoria");
                 });
 
+            modelBuilder.Entity("FoodPOS.Domain.Entidades.RecetaRenglon", b =>
+                {
+                    b.HasOne("FoodPOS.Domain.Entidades.Insumo", "Insumo")
+                        .WithMany()
+                        .HasForeignKey("InsumoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_receta_renglones_insumos_insumo_id");
+
+                    b.HasOne("FoodPOS.Domain.Entidades.Producto", "Producto")
+                        .WithMany()
+                        .HasForeignKey("ProductoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_receta_renglones_productos_producto_id");
+
+                    b.Navigation("Insumo");
+
+                    b.Navigation("Producto");
+                });
+
             modelBuilder.Entity("FoodPOS.Domain.Entidades.SesionCaja", b =>
                 {
                     b.HasOne("FoodPOS.Domain.Entidades.Caja", "Caja")
@@ -1306,6 +1803,16 @@ namespace FoodPOS.Data.Migraciones
             modelBuilder.Entity("FoodPOS.Domain.Entidades.Categoria", b =>
                 {
                     b.Navigation("Productos");
+                });
+
+            modelBuilder.Entity("FoodPOS.Domain.Entidades.Compra", b =>
+                {
+                    b.Navigation("Renglones");
+                });
+
+            modelBuilder.Entity("FoodPOS.Domain.Entidades.ConteoInventario", b =>
+                {
+                    b.Navigation("Renglones");
                 });
 
             modelBuilder.Entity("FoodPOS.Domain.Entidades.Pedido", b =>

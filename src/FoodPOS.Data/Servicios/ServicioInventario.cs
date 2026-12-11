@@ -88,7 +88,7 @@ public class ServicioInventario
     }
 
     /// <summary>Lee el producto y bloquea su fila hasta que termine la transacción.</summary>
-    private static async Task<Producto> BloquearProductoAsync(ContextoPos bd, int productoId)
+    internal static async Task<Producto> BloquearProductoAsync(ContextoPos bd, int productoId)
     {
         // "SELECT *" no incluye la columna oculta xmin (VersionFila); hay que pedirla explícitamente.
         var producto = await bd.Productos
@@ -98,7 +98,7 @@ public class ServicioInventario
         return producto ?? throw new InvalidOperationException($"No existe el producto {productoId}.");
     }
 
-    private static async Task RegistrarMovimientoAsync(ContextoPos bd, Producto producto, decimal cantidad,
+    internal static async Task RegistrarMovimientoAsync(ContextoPos bd, Producto producto, decimal cantidad,
         TipoMovimientoInventario tipo, int? usuarioId, string? referencia)
     {
         producto.Existencia += cantidad;
@@ -151,6 +151,90 @@ public class ServicioInventario
         else if (alertaPendiente is not null)
         {
             // Se surtió por encima del mínimo o ya no se controla: la alerta se cierra sola.
+            alertaPendiente.Atendida = true;
+            alertaPendiente.AtendidaPorId = usuarioId;
+            alertaPendiente.FechaAtendida = DateTime.UtcNow;
+        }
+    }
+
+    // ===================== Insumos (fase 7) =====================
+
+    /// <summary>
+    /// Cuánto de cada insumo llevan estos productos según sus recetas.
+    /// Productos sin receta no aportan nada.
+    /// </summary>
+    internal static async Task<Dictionary<int, decimal>> ConsumoPorRecetaAsync(ContextoPos bd,
+        IEnumerable<(int ProductoId, decimal Cantidad)> productos)
+    {
+        var lista = productos.ToList();
+        var ids = lista.Select(p => p.ProductoId).Distinct().ToList();
+        var recetas = await bd.RecetaRenglones.AsNoTracking().Where(r => ids.Contains(r.ProductoId)).ToListAsync();
+
+        var consumo = new Dictionary<int, decimal>();
+        foreach (var (productoId, cantidad) in lista)
+            foreach (var renglon in recetas.Where(r => r.ProductoId == productoId))
+                consumo[renglon.InsumoId] = consumo.GetValueOrDefault(renglon.InsumoId) + renglon.Cantidad * cantidad;
+        return consumo;
+    }
+
+    /// <summary>
+    /// Mueve varios insumos dentro de una transacción ya abierta.
+    /// Se bloquean en orden de id (y siempre DESPUÉS de los productos) para que dos PCs nunca se traben.
+    /// La existencia puede quedar negativa: una venta nunca se detiene por el inventario.
+    /// </summary>
+    internal static async Task MoverInsumosDentroDeTransaccionAsync(ContextoPos bd, IReadOnlyDictionary<int, decimal> cantidades,
+        TipoMovimientoInventario tipo, int? usuarioId, string? referencia)
+    {
+        foreach (var (insumoId, cantidad) in cantidades.Where(c => c.Value != 0).OrderBy(c => c.Key))
+        {
+            var insumo = await BloquearInsumoAsync(bd, insumoId);
+            await RegistrarMovimientoInsumoAsync(bd, insumo, cantidad, tipo, usuarioId, referencia);
+        }
+    }
+
+    internal static async Task<Insumo> BloquearInsumoAsync(ContextoPos bd, int insumoId) =>
+        await bd.Insumos.FromSql($"SELECT *, xmin FROM insumos WHERE id = {insumoId} FOR UPDATE").SingleOrDefaultAsync()
+        ?? throw new InvalidOperationException($"No existe el insumo {insumoId}.");
+
+    internal static async Task RegistrarMovimientoInsumoAsync(ContextoPos bd, Insumo insumo, decimal cantidad,
+        TipoMovimientoInventario tipo, int? usuarioId, string? referencia)
+    {
+        insumo.Existencia += cantidad;
+        bd.MovimientosInsumo.Add(new MovimientoInsumo
+        {
+            InsumoId = insumo.Id,
+            Tipo = tipo,
+            Cantidad = cantidad,
+            ExistenciaResultante = insumo.Existencia,
+            UsuarioId = usuarioId,
+            Referencia = referencia,
+        });
+        await EvaluarAlertaInsumoAsync(bd, insumo, usuarioId);
+        await bd.SaveChangesAsync();
+    }
+
+    /// <summary>Igual que la alerta de productos, pero para un insumo activo.</summary>
+    internal static async Task EvaluarAlertaInsumoAsync(ContextoPos bd, Insumo insumo, int? usuarioId)
+    {
+        var alertaPendiente = await bd.AlertasInventario.FirstOrDefaultAsync(a => a.InsumoId == insumo.Id && !a.Atendida);
+        var hayQueAvisar = insumo.Activo && insumo.Existencia <= insumo.StockMinimo;
+
+        if (hayQueAvisar)
+        {
+            var mensaje = insumo.Existencia <= 0
+                ? $"AGOTADO (insumo): {insumo.Nombre} (existencia {insumo.Existencia:0.###} {insumo.Unidad})"
+                : $"Se está acabando {insumo.Nombre}: quedan {insumo.Existencia:0.###} {insumo.Unidad} (mínimo {insumo.StockMinimo:0.###})";
+            if (alertaPendiente is null)
+                bd.AlertasInventario.Add(new AlertaInventario { InsumoId = insumo.Id, Mensaje = mensaje, Existencia = insumo.Existencia });
+            else
+            {
+                alertaPendiente.Mensaje = mensaje;
+                alertaPendiente.Existencia = insumo.Existencia;
+                alertaPendiente.Fecha = DateTime.UtcNow;
+            }
+        }
+        else if (alertaPendiente is not null)
+        {
             alertaPendiente.Atendida = true;
             alertaPendiente.AtendidaPorId = usuarioId;
             alertaPendiente.FechaAtendida = DateTime.UtcNow;

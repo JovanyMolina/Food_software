@@ -271,6 +271,7 @@ public class ServicioPedidos
             await ValidarAutorizadorAsync(bd, autorizoId);
             detalle.Estado = EstadoDetalle.Cancelado;
             await InventarioDentroDeTransaccionAsync(bd, detalle, TipoMovimientoInventario.Cancelacion, solicitoId, $"Cancelación pedido {pedido.Folio}");
+            await InsumosDentroDeTransaccionAsync(bd, new[] { detalle }, TipoMovimientoInventario.Cancelacion, solicitoId, $"Cancelación pedido {pedido.Folio}");
             bd.Cancelaciones.Add(new Cancelacion
             {
                 PedidoId = pedido.Id, PedidoDetalleId = detalle.Id, Motivo = motivo, SolicitoId = solicitoId, AutorizoId = autorizoId,
@@ -305,6 +306,7 @@ public class ServicioPedidos
 
         foreach (var detalle in enviados)
             await InventarioDentroDeTransaccionAsync(bd, detalle, TipoMovimientoInventario.Cancelacion, solicitoId, $"Cancelación pedido {pedido.Folio}");
+        await InsumosDentroDeTransaccionAsync(bd, enviados, TipoMovimientoInventario.Cancelacion, solicitoId, $"Cancelación pedido {pedido.Folio}");
         foreach (var detalle in pedido.Detalles)
             detalle.Estado = EstadoDetalle.Cancelado;
 
@@ -461,6 +463,8 @@ public class ServicioPedidos
             detalle.Estado = EstadoDetalle.Enviado;
             await InventarioDentroDeTransaccionAsync(bd, detalle, TipoMovimientoInventario.Venta, usuarioId, $"Pedido {pedido.Folio}");
         }
+        // Los insumos de las recetas se bloquean después de todos los productos.
+        await InsumosDentroDeTransaccionAsync(bd, pendientes, TipoMovimientoInventario.Venta, usuarioId, $"Pedido {pedido.Folio}");
         return pendientes;
     }
 
@@ -469,6 +473,16 @@ public class ServicioPedidos
     {
         var cantidad = tipo == TipoMovimientoInventario.Venta ? -detalle.Cantidad : detalle.Cantidad;
         return ServicioInventario.MoverDentroDeTransaccionAsync(bd, detalle.ProductoId, cantidad, tipo, usuarioId, referencia);
+    }
+
+    /// <summary>Descuenta (venta) o regresa (cancelación) los insumos de las recetas de estos renglones.</summary>
+    private static async Task InsumosDentroDeTransaccionAsync(ContextoPos bd, IEnumerable<PedidoDetalle> detalles,
+        TipoMovimientoInventario tipo, int usuarioId, string referencia)
+    {
+        var signo = tipo == TipoMovimientoInventario.Venta ? -1 : 1;
+        var consumo = await ServicioInventario.ConsumoPorRecetaAsync(bd, detalles.Select(d => (d.ProductoId, d.Cantidad)));
+        await ServicioInventario.MoverInsumosDentroDeTransaccionAsync(bd,
+            consumo.ToDictionary(c => c.Key, c => c.Value * signo), tipo, usuarioId, referencia);
     }
 
     private static async Task ValidarAutorizadorAsync(ContextoPos bd, int autorizoId)

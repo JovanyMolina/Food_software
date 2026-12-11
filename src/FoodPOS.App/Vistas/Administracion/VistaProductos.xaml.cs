@@ -11,7 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace FoodPOS.App.Vistas.Administracion;
 
 /// <summary>Una fila de la tabla de productos, ya con los textos listos para mostrar.</summary>
-public record FilaProducto(int Id, string Nombre, string Categoria, string Precio, string Existencia, string Minimo, bool Activo, bool StockBajo);
+public record FilaProducto(int Id, string Nombre, string Categoria, string Precio, string Costo, string Existencia, string Minimo, bool Activo, bool StockBajo);
 
 /// <summary>Un renglón editable de modificador. Se usa texto en el precio para validar al guardar.</summary>
 public class FilaModificador
@@ -25,6 +25,7 @@ public partial class VistaProductos : UserControl
 {
     private readonly ServicioCatalogo _catalogo = App.Servicios.GetRequiredService<ServicioCatalogo>();
     private readonly ServicioInventario _inventario = App.Servicios.GetRequiredService<ServicioInventario>();
+    private readonly ServicioInsumos _insumos = App.Servicios.GetRequiredService<ServicioInsumos>();
 
     private static readonly Categoria TodasLasCategorias = new() { Id = 0, Nombre = "Todas las categorías" };
     private static readonly string[] Unidades = { "pza", "botella", "lata", "kg", "g", "lt", "ml", "caja", "paquete" };
@@ -77,12 +78,14 @@ public partial class VistaProductos : UserControl
                 categoria is null || categoria.Id == 0 ? null : categoria.Id,
                 TxtBuscar.Text,
                 ChkInactivos.IsChecked == true);
+            var costos = await _insumos.ObtenerCostosDeRecetasAsync();
 
             var filas = productos.Select(p => new FilaProducto(
                 p.Id,
                 p.Nombre,
                 p.Categoria?.Nombre ?? "",
                 Numeros.Dinero(p.Precio),
+                costos.TryGetValue(p.Id, out var costo) ? Numeros.Dinero(costo) : "—",
                 p.ControlarInventario ? $"{Numeros.Cantidad(p.Existencia)} {p.UnidadMedida}" : "—",
                 p.ControlarInventario ? Numeros.Cantidad(p.StockMinimo) : "",
                 p.Activo,
@@ -148,6 +151,8 @@ public partial class VistaProductos : UserControl
         TxtStockMinimo.Text = Numeros.Cantidad(producto.StockMinimo);
         ListaUnidades.Text = producto.UnidadMedida;
         ActualizarPanelInventario();
+        BtnReceta.IsEnabled = true;
+        _ = MostrarResumenRecetaAsync(producto);
 
         _modificadores.Clear();
         foreach (var modificador in producto.Modificadores)
@@ -177,8 +182,39 @@ public partial class VistaProductos : UserControl
         TxtStockMinimo.Text = "0";
         ListaUnidades.Text = "pza";
         ActualizarPanelInventario();
+        BtnReceta.IsEnabled = false;
+        TxtResumenReceta.Text = "Guarda el producto para poder agregarle su receta.";
         _modificadores.Clear();
         Avisos.Limpiar(TxtMensaje);
+    }
+
+    // ===================== Receta =====================
+
+    private async Task MostrarResumenRecetaAsync(Producto producto)
+    {
+        try
+        {
+            var receta = await _insumos.ObtenerRecetaAsync(producto.Id);
+            if (_productoEnEdicion?.Id != producto.Id) return; // ya se eligió otro
+            TxtResumenReceta.Text = receta.Count == 0
+                ? "Sin receta: al venderlo no se descuenta ningún insumo."
+                : string.Join(", ", receta.Select(r => $"{Numeros.Cantidad(r.Cantidad)} {r.Insumo!.Unidad} {r.Insumo.Nombre}")) +
+                  $". Costo: {Numeros.Dinero(ServicioInsumos.CostoReceta(receta))}";
+        }
+        catch (Exception error)
+        {
+            TxtResumenReceta.Text = error.Message;
+        }
+    }
+
+    private async void Receta_Click(object boton, RoutedEventArgs evento)
+    {
+        if (_productoEnEdicion is null) return;
+        var idProducto = _productoEnEdicion.Id;
+        if (new VentanaReceta(_productoEnEdicion).ShowDialog() != true) return;
+        await CargarProductosAsync(seleccionarId: idProducto);
+        await RecargarProductoEnEdicionAsync(idProducto);
+        Avisos.Exito(TxtMensaje, "Receta guardada.");
     }
 
     private void Nuevo_Click(object boton, RoutedEventArgs evento)
