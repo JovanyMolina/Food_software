@@ -14,7 +14,8 @@ public record ArticuloInventario(int? InsumoId, int? ProductoId, string Nombre, 
 }
 
 public record RenglonCompraNuevo(int? InsumoId, int? ProductoId, decimal Cantidad, decimal CostoUnitario);
-public record DatosCompra(string? Proveedor, string? Factura, string? Notas, IReadOnlyList<RenglonCompraNuevo> Renglones);
+/// <summary>ProveedorId es opcional (por ejemplo, una compra en el mercado).</summary>
+public record DatosCompra(int? ProveedorId, string? Factura, string? Notas, IReadOnlyList<RenglonCompraNuevo> Renglones);
 
 public record RenglonConteoNuevo(int? InsumoId, int? ProductoId, decimal Contado);
 
@@ -67,11 +68,20 @@ public class ServicioCompras
             throw new InvalidOperationException("Hay un artículo repetido en la compra; junta las cantidades en un solo renglón.");
 
         await using var bd = await _fabrica.CreateDbContextAsync();
+        Proveedor? proveedor = null;
+        if (datos.ProveedorId is not null)
+        {
+            proveedor = await bd.Proveedores.AsNoTracking().FirstOrDefaultAsync(p => p.Id == datos.ProveedorId)
+                ?? throw new InvalidOperationException("El proveedor ya no existe. Actualiza la pantalla.");
+            if (!proveedor.Activo) throw new InvalidOperationException($"El proveedor \"{proveedor.Nombre}\" está desactivado.");
+        }
+
         await using var transaccion = await bd.Database.BeginTransactionAsync();
 
         var compra = new Compra
         {
-            Proveedor = Limpiar(datos.Proveedor, 100),
+            ProveedorId = proveedor?.Id,
+            Proveedor = proveedor?.Nombre,
             Factura = Limpiar(datos.Factura, 40),
             Notas = Limpiar(datos.Notas, 200),
             UsuarioId = usuarioId,
@@ -124,14 +134,6 @@ public class ServicioCompras
         return await bd.Compras.AsNoTracking().Include(c => c.Usuario).Include(c => c.Renglones)
             .Where(c => c.Fecha >= inicio && c.Fecha < fin)
             .OrderByDescending(c => c.Fecha).ToListAsync();
-    }
-
-    /// <summary>Proveedores usados antes, para sugerirlos al capturar.</summary>
-    public async Task<List<string>> ObtenerProveedoresAsync()
-    {
-        await using var bd = await _fabrica.CreateDbContextAsync();
-        return await bd.Compras.AsNoTracking().Where(c => c.Proveedor != null)
-            .Select(c => c.Proveedor!).Distinct().OrderBy(p => p).ToListAsync();
     }
 
     // ===================== Conteo físico =====================

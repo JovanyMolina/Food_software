@@ -40,6 +40,7 @@ public class ContextoPos : DbContext
     public DbSet<Insumo> Insumos => Set<Insumo>();
     public DbSet<RecetaRenglon> RecetaRenglones => Set<RecetaRenglon>();
     public DbSet<MovimientoInsumo> MovimientosInsumo => Set<MovimientoInsumo>();
+    public DbSet<Proveedor> Proveedores => Set<Proveedor>();
     public DbSet<Compra> Compras => Set<Compra>();
     public DbSet<CompraRenglon> CompraRenglones => Set<CompraRenglon>();
     public DbSet<ConteoInventario> ConteosInventario => Set<ConteoInventario>();
@@ -284,8 +285,21 @@ public class ContextoPos : DbContext
             tabla.HasIndex(m => new { m.InsumoId, m.Fecha });
         });
 
+        modelo.Entity<Proveedor>(tabla =>
+        {
+            tabla.ToTable("proveedores");
+            tabla.Property(p => p.Nombre).HasMaxLength(100).IsRequired();
+            tabla.Property(p => p.Contacto).HasMaxLength(80);
+            tabla.Property(p => p.Telefono).HasMaxLength(30);
+            tabla.Property(p => p.Correo).HasMaxLength(100);
+            tabla.Property(p => p.Rfc).HasMaxLength(13);
+            tabla.Property(p => p.Notas).HasMaxLength(300);
+            tabla.HasIndex(p => p.Nombre).IsUnique();
+        });
+
         modelo.Entity<Compra>(tabla =>
         {
+            tabla.HasOne(c => c.ProveedorRegistrado).WithMany().HasForeignKey(c => c.ProveedorId).OnDelete(DeleteBehavior.Restrict);
             tabla.Property(c => c.Proveedor).HasMaxLength(100);
             tabla.Property(c => c.Factura).HasMaxLength(40);
             tabla.Property(c => c.Notas).HasMaxLength(200);

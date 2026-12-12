@@ -71,6 +71,7 @@ public partial class VentanaPrincipal : Window
             nameof(MenuCategorias) => new VistaCategorias(),
             nameof(MenuInsumos) => new VistaInsumos(),
             nameof(MenuCompras) => new VistaCompras(),
+            nameof(MenuProveedores) => new VistaProveedores(),
             nameof(MenuConteo) => new VistaConteo(),
             nameof(MenuMesas) => new VistaMesas(),
             nameof(MenuUsuarios) => new VistaUsuarios(),

@@ -137,7 +137,7 @@ public class InsumosPruebas
         Assert.Contains(aceite.Nombre, alerta.Mensaje);
         Assert.Contains((await _bd.Insumos.ObtenerMovimientosAsync(aceite.Id)), m => m.Tipo == TipoMovimientoInventario.Merma && m.Cantidad == -8);
 
-        await _bd.Compras.RegistrarCompraAsync(new DatosCompra("Abarrotes Lupita", null, null,
+        await _bd.Compras.RegistrarCompraAsync(new DatosCompra(null, null, null,
             new[] { new RenglonCompraNuevo(aceite.Id, null, 5, 40) }), admin.Id);
         Assert.DoesNotContain(await _bd.AlertasDeInsumoAsync(aceite.Id), a => !a.Atendida);
     }
@@ -150,15 +150,17 @@ public class InsumosPruebas
         var carne = await _bd.CrearInsumoAsync(existencia: 10, costo: 20);
         var refresco = await _bd.CrearProductoAsync(controlarInventario: true, existencia: 4);
         var admin = await _bd.ObtenerAdminCompartidoAsync();
+        var don = await _bd.Proveedores.GuardarAsync(new DatosProveedor(0, BaseDatosPruebas.Unico("Carnicería"), null, null, null, null, null), admin.Id);
 
-        var compra = await _bd.Compras.RegistrarCompraAsync(new DatosCompra(" Carnicería Don Beto ", "F-123", null, new[]
+        var compra = await _bd.Compras.RegistrarCompraAsync(new DatosCompra(don.Id, "F-123", null, new[]
         {
             new RenglonCompraNuevo(carne.Id, null, 10, 30),
             new RenglonCompraNuevo(null, refresco.Id, 24, 12.5m),
         }), admin.Id);
 
         Assert.Equal(300 + 300, compra.Total);
-        Assert.Equal("Carnicería Don Beto", compra.Proveedor);
+        Assert.Equal(don.Nombre, compra.Proveedor);
+        Assert.Equal(don.Id, compra.ProveedorId);
         var carneDespues = await _bd.LeerInsumoAsync(carne.Id);
         Assert.Equal(20, carneDespues.Existencia);
         Assert.Equal(25, carneDespues.CostoUnitario); // (10 × 20 + 10 × 30) / 20
@@ -166,7 +168,8 @@ public class InsumosPruebas
 
         var articulo = Assert.Single(await _bd.Compras.ObtenerArticulosAsync(), a => a.ProductoId == refresco.Id);
         Assert.Equal(12.5m, articulo.CostoUnitario); // el producto toma el costo de su última compra
-        Assert.Contains("Carnicería Don Beto", await _bd.Compras.ObtenerProveedoresAsync());
+        var resumen = Assert.Single(await _bd.Proveedores.ObtenerResumenAsync(), r => r.Proveedor.Id == don.Id);
+        Assert.Equal((1, 600m), (resumen.Compras, resumen.TotalComprado));
         var hoy = DateOnly.FromDateTime(DateTime.Now);
         Assert.Contains(await _bd.Compras.ObtenerComprasAsync(hoy, hoy), c => c.Id == compra.Id && c.Renglones.Count == 2);
     }
@@ -177,18 +180,45 @@ public class InsumosPruebas
         var carne = await _bd.CrearInsumoAsync(existencia: 1, costo: 100);
         var platillo = await _bd.CrearProductoAsync(controlarInventario: false);
         var admin = await _bd.ObtenerAdminCompartidoAsync();
-        var proveedor = BaseDatosPruebas.Unico("Prov");
+        var proveedor = await _bd.Proveedores.GuardarAsync(new DatosProveedor(0, BaseDatosPruebas.Unico("Prov"), null, null, null, null, null), admin.Id);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => _bd.Compras.RegistrarCompraAsync(new DatosCompra(proveedor, null, null, new[]
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _bd.Compras.RegistrarCompraAsync(new DatosCompra(proveedor.Id, null, null, new[]
         {
             new RenglonCompraNuevo(carne.Id, null, 5, 100),
             new RenglonCompraNuevo(null, platillo.Id, 1, 10),
         }), admin.Id));
 
         Assert.Equal(1, (await _bd.LeerInsumoAsync(carne.Id)).Existencia);
-        Assert.DoesNotContain(proveedor, await _bd.Compras.ObtenerProveedoresAsync());
+        Assert.Equal(0, Assert.Single(await _bd.Proveedores.ObtenerResumenAsync(), r => r.Proveedor.Id == proveedor.Id).Compras);
         await Assert.ThrowsAsync<InvalidOperationException>(() => _bd.Compras.RegistrarCompraAsync(
             new DatosCompra(null, null, null, Array.Empty<RenglonCompraNuevo>()), admin.Id));
+    }
+
+    // ---------- Proveedores ----------
+
+    [Fact]
+    public async Task Proveedor_ValidaDatos_NoRepiteNombre_YDesactivadoNoSePuedeUsar()
+    {
+        var admin = await _bd.ObtenerAdminCompartidoAsync();
+        var nombre = BaseDatosPruebas.Unico("Tortillería");
+        var prov = await _bd.Proveedores.GuardarAsync(new DatosProveedor(0, $"  {nombre} ", "Doña Mary", "555 123 4567", null, "abcd800101xy1", "Entrega lunes"), admin.Id);
+        Assert.Equal(nombre, prov.Nombre);
+        Assert.Equal("ABCD800101XY1", prov.Rfc);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _bd.Proveedores.GuardarAsync(new DatosProveedor(0, nombre.ToUpper(), null, null, null, null, null), admin.Id));
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _bd.Proveedores.GuardarAsync(new DatosProveedor(0, BaseDatosPruebas.Unico("X"), null, null, "sin-arroba", null, null), admin.Id));
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _bd.Proveedores.GuardarAsync(new DatosProveedor(0, BaseDatosPruebas.Unico("X"), null, null, null, "ABC", null), admin.Id));
+
+        await _bd.Proveedores.GuardarAsync(
+            new DatosProveedor(prov.Id, nombre, "Doña Mary", null, null, null, null, Activo: false), admin.Id);
+        Assert.DoesNotContain(await _bd.Proveedores.ObtenerActivosAsync(), p => p.Id == prov.Id);
+        var harina = await _bd.CrearInsumoAsync(existencia: 0, costo: 10);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _bd.Compras.RegistrarCompraAsync(
+            new DatosCompra(prov.Id, null, null, new[] { new RenglonCompraNuevo(harina.Id, null, 1, 10) }), admin.Id));
+        Assert.Equal(0, (await _bd.LeerInsumoAsync(harina.Id)).Existencia);
     }
 
     // ---------- Conteo físico ----------

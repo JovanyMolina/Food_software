@@ -323,6 +323,10 @@ namespace FoodPOS.Data.Migraciones
                         .HasColumnType("character varying(100)")
                         .HasColumnName("proveedor");
 
+                    b.Property<int?>("ProveedorId")
+                        .HasColumnType("integer")
+                        .HasColumnName("proveedor_id");
+
                     b.Property<decimal>("Total")
                         .HasPrecision(12, 2)
                         .HasColumnType("numeric(12,2)")
@@ -337,6 +341,9 @@ namespace FoodPOS.Data.Migraciones
 
                     b.HasIndex("Fecha")
                         .HasDatabaseName("ix_compras_fecha");
+
+                    b.HasIndex("ProveedorId")
+                        .HasDatabaseName("ix_compras_proveedor_id");
 
                     b.HasIndex("UsuarioId")
                         .HasDatabaseName("ix_compras_usuario_id");
@@ -1179,6 +1186,60 @@ namespace FoodPOS.Data.Migraciones
                         });
                 });
 
+            modelBuilder.Entity("FoodPOS.Domain.Entidades.Proveedor", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("activo");
+
+                    b.Property<string>("Contacto")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("contacto");
+
+                    b.Property<string>("Correo")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("correo");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("nombre");
+
+                    b.Property<string>("Notas")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("notas");
+
+                    b.Property<string>("Rfc")
+                        .HasMaxLength(13)
+                        .HasColumnType("character varying(13)")
+                        .HasColumnName("rfc");
+
+                    b.Property<string>("Telefono")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("telefono");
+
+                    b.HasKey("Id")
+                        .HasName("pk_proveedores");
+
+                    b.HasIndex("Nombre")
+                        .IsUnique()
+                        .HasDatabaseName("ix_proveedores_nombre");
+
+                    b.ToTable("proveedores", (string)null);
+                });
+
             modelBuilder.Entity("FoodPOS.Domain.Entidades.RecetaRenglon", b =>
                 {
                     b.Property<int>("Id")
@@ -1491,12 +1552,20 @@ namespace FoodPOS.Data.Migraciones
 
             modelBuilder.Entity("FoodPOS.Domain.Entidades.Compra", b =>
                 {
+                    b.HasOne("FoodPOS.Domain.Entidades.Proveedor", "ProveedorRegistrado")
+                        .WithMany()
+                        .HasForeignKey("ProveedorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_compras_proveedores_proveedor_id");
+
                     b.HasOne("FoodPOS.Domain.Entidades.Usuario", "Usuario")
                         .WithMany()
                         .HasForeignKey("UsuarioId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_compras_usuarios_usuario_id");
+
+                    b.Navigation("ProveedorRegistrado");
 
                     b.Navigation("Usuario");
                 });

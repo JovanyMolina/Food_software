@@ -47,6 +47,7 @@ public partial class VistaCompras : UserControl
     }
 
     private readonly ServicioCompras _compras = App.Servicios.GetRequiredService<ServicioCompras>();
+    private readonly ServicioProveedores _proveedores = App.Servicios.GetRequiredService<ServicioProveedores>();
     private readonly ObservableCollection<FilaCompraNueva> _renglones = new();
 
     public VistaCompras()
@@ -70,9 +71,36 @@ public partial class VistaCompras : UserControl
         try
         {
             Articulos = await _compras.ObtenerArticulosAsync();
-            ListaProveedores.ItemsSource = await _compras.ObtenerProveedoresAsync();
+            await CargarProveedoresAsync(null);
             if (Articulos.Count == 0)
                 Avisos.Error(TxtMensaje, "No hay nada que comprar todavía: crea insumos o activa Controlar inventario en algún producto.");
+        }
+        catch (Exception error)
+        {
+            Avisos.Error(TxtMensaje, error);
+        }
+    }
+
+    /// <summary>Primera opción "(Sin proveedor)" para compras sueltas, como en el mercado.</summary>
+    private static readonly Proveedor SinProveedor = new() { Id = 0, Nombre = "(Sin proveedor)" };
+
+    private async Task CargarProveedoresAsync(int? seleccionarId)
+    {
+        var anterior = seleccionarId ?? (ListaProveedores.SelectedItem as Proveedor)?.Id ?? 0;
+        var lista = new List<Proveedor> { SinProveedor };
+        lista.AddRange(await _proveedores.ObtenerActivosAsync());
+        ListaProveedores.ItemsSource = lista;
+        ListaProveedores.SelectedItem = lista.FirstOrDefault(p => p.Id == anterior) ?? SinProveedor;
+    }
+
+    private async void NuevoProveedor_Click(object boton, RoutedEventArgs evento)
+    {
+        var ventana = new VentanaProveedorRapido { Owner = Window.GetWindow(this) };
+        if (ventana.ShowDialog() != true || ventana.Creado is null) return;
+        try
+        {
+            await CargarProveedoresAsync(ventana.Creado.Id);
+            Avisos.Exito(TxtMensaje, $"Proveedor \"{ventana.Creado.Nombre}\" agregado.");
         }
         catch (Exception error)
         {
@@ -148,7 +176,7 @@ public partial class VistaCompras : UserControl
         _renglones.Clear();
         AgregarRenglon();
         AgregarRenglon();
-        ListaProveedores.Text = "";
+        ListaProveedores.SelectedItem = SinProveedor;
         TxtFactura.Text = "";
         TxtNotas.Text = "";
         ActualizarTotal();
@@ -171,7 +199,7 @@ public partial class VistaCompras : UserControl
             }).ToList();
 
             var compra = await _compras.RegistrarCompraAsync(
-                new DatosCompra(ListaProveedores.Text, TxtFactura.Text, TxtNotas.Text, renglones), Sesion.Usuario!.Id);
+                new DatosCompra(ListaProveedores.SelectedItem is Proveedor { Id: > 0 } elegido ? elegido.Id : null, TxtFactura.Text, TxtNotas.Text, renglones), Sesion.Usuario!.Id);
             Avisos.Exito(TxtMensaje, $"Compra #{compra.Id} registrada por {Numeros.Dinero(compra.Total)}. Ya se sumó al inventario.");
             await CargarArticulosAsync();
             LimpiarCompra();

@@ -69,7 +69,11 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel>
                                 <TextBlock Text="Proveedor" Style="{StaticResource Etiqueta}"/>
-                                <ComboBox x:Name="ListaProveedores" Style="{StaticResource CampoLista}" IsEditable="True"/>
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" x:Name="BtnNuevoProveedor" Content="+ Nuevo" Style="{StaticResource BotonClaro}"
+                                            Margin="6,0,0,0" ToolTip="Dar de alta un proveedor" Click="NuevoProveedor_Click"/>
+                                    <ComboBox x:Name="ListaProveedores" Style="{StaticResource CampoLista}" DisplayMemberPath="Nombre"/>
+                                </DockPanel>
                             </StackPanel>
                             <StackPanel Grid.Column="2">
                                 <TextBlock Text="Factura / nota" Style="{StaticResource Etiqueta}"/>

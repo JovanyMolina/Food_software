@@ -47,6 +47,7 @@
                     <RadioButton x:Name="MenuCategorias" Content="Categorías" Style="{StaticResource BotonMenu}" GroupName="Menu" Checked="Menu_Seleccionado"/>
                     <RadioButton x:Name="MenuInsumos" Content="Insumos" Style="{StaticResource BotonMenu}" GroupName="Menu" Checked="Menu_Seleccionado"/>
                     <RadioButton x:Name="MenuCompras" Content="Compras" Style="{StaticResource BotonMenu}" GroupName="Menu" Checked="Menu_Seleccionado"/>
+                    <RadioButton x:Name="MenuProveedores" Content="Proveedores" Style="{StaticResource BotonMenu}" GroupName="Menu" Checked="Menu_Seleccionado"/>
                     <RadioButton x:Name="MenuConteo" Content="Conteo físico" Style="{StaticResource BotonMenu}" GroupName="Menu" Checked="Menu_Seleccionado"/>
                     <RadioButton x:Name="MenuMesas" Content="Mesas" Style="{StaticResource BotonMenu}" GroupName="Menu" Checked="Menu_Seleccionado"/>
                     <RadioButton x:Name="MenuUsuarios" Content="Usuarios" Style="{StaticResource BotonMenu}" GroupName="Menu" Checked="Menu_Seleccionado"/>

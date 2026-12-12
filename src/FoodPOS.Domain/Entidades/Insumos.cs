@@ -45,10 +45,29 @@ public class MovimientoInsumo
     public DateTime Fecha { get; set; } = DateTime.UtcNow;
 }
 
+/// <summary>A quién se le compra: carnicería, tortillería, distribuidora de refrescos...</summary>
+public class Proveedor
+{
+    public int Id { get; set; }
+    public string Nombre { get; set; } = "";
+    /// <summary>Persona con quien se trata.</summary>
+    public string? Contacto { get; set; }
+    public string? Telefono { get; set; }
+    public string? Correo { get; set; }
+    public string? Rfc { get; set; }
+    /// <summary>Días de entrega, condiciones de pago, cuenta para transferencia...</summary>
+    public string? Notas { get; set; }
+    public bool Activo { get; set; } = true;
+}
+
 /// <summary>Compra a un proveedor: surte insumos y/o productos con inventario.</summary>
 public class Compra
 {
     public int Id { get; set; }
+    /// <summary>Opcional: una compra en el mercado puede no tener proveedor registrado.</summary>
+    public int? ProveedorId { get; set; }
+    public Proveedor? ProveedorRegistrado { get; set; }
+    /// <summary>Nombre del proveedor al momento de la compra (se conserva aunque después se renombre).</summary>
     public string? Proveedor { get; set; }
     /// <summary>Número de factura o nota del proveedor.</summary>
     public string? Factura { get; set; }

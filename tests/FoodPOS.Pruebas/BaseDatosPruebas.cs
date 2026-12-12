@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using FoodPOS.Data;
 using FoodPOS.Data.Servicios;
 using FoodPOS.Domain.Entidades;
@@ -31,6 +31,7 @@ public class BaseDatosPruebas : IAsyncLifetime
     public ServicioReportes Reportes { get; }
     public ServicioInsumos Insumos { get; }
     public ServicioCompras Compras { get; }
+    public ServicioProveedores Proveedores { get; }
     /// <summary>Cadena de conexión a la base de pruebas (para los respaldos con pg_dump).</summary>
     public string CadenaConexion { get; }
 
@@ -57,6 +58,7 @@ public class BaseDatosPruebas : IAsyncLifetime
         Reportes = new ServicioReportes(Fabrica);
         Insumos = new ServicioInsumos(Fabrica);
         Compras = new ServicioCompras(Fabrica);
+        Proveedores = new ServicioProveedores(Fabrica);
     }
 
     public async Task InitializeAsync()
