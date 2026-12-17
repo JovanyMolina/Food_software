@@ -1,0 +1,57 @@
+<UserControl x:Class="FoodPOS.App.Vistas.Administracion.VistaCelulares"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="Celulares y tabletas" Style="{StaticResource Titulo}" Margin="0,0,0,14"/>
+
+        <Border DockPanel.Dock="Top" Style="{StaticResource TarjetaBlanca}" Margin="0,0,0,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Margin="0,0,20,0">
+                    <TextBlock x:Name="TxtEstado" Style="{StaticResource Subtitulo}" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="TxtDetalle" Foreground="{StaticResource TextoOscuro}" TextWrapping="Wrap"/>
+
+                    <StackPanel x:Name="PanelDireccion" Margin="0,12,0,0">
+                        <TextBlock Text="Dirección para los celulares" Style="{StaticResource Etiqueta}"/>
+                        <ComboBox x:Name="ListaDirecciones" Style="{StaticResource CampoLista}" MaxWidth="420" HorizontalAlignment="Left" MinWidth="320"
+                                  SelectionChanged="Direccion_Cambio" AutomationProperties.Name="Dirección para los celulares"/>
+                        <TextBlock Margin="0,10,0,0" FontSize="13" Foreground="{StaticResource TextoGris}" TextWrapping="Wrap"
+                                   Text="1. Conecta el celular al Wi-Fi del negocio.&#x0a;2. Escanea el código con la cámara.&#x0a;3. Autoriza el equipo en la lista de abajo; revisa que el código de 4 números sea el mismo.&#x0a;&#x0a;Si la página no abre, Windows la está bloqueando: marca el Wi-Fi del negocio como red privada y permite FoodPOS en el Firewall para redes privadas."/>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                        <StackPanel x:Name="PanelPuerto" Orientation="Horizontal" Margin="0,0,12,0">
+                            <TextBlock Text="Puerto" Foreground="{StaticResource TextoGris}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBox x:Name="CampoPuerto" Style="{StaticResource CampoTexto}" Width="80" Margin="0" MaxLength="5" VerticalAlignment="Center"
+                                     AutomationProperties.Name="Puerto"/>
+                        </StackPanel>
+                        <Button x:Name="BtnEncender" Content="Usar esta PC" Style="{StaticResource BotonPrimario}" Click="Encender_Click"/>
+                        <Button x:Name="BtnApagar" Content="Apagar" Style="{StaticResource BotonClaro}" Click="Apagar_Click"/>
+                    </StackPanel>
+                    <TextBlock x:Name="TxtMensaje" Margin="0,10,0,0" FontSize="13" TextWrapping="Wrap"/>
+                </StackPanel>
+                <Image x:Name="ImagenQr" Grid.Column="1" Width="230" Height="230" VerticalAlignment="Top"
+                       RenderOptions.BitmapScalingMode="NearestNeighbor" AutomationProperties.Name="Código QR para los celulares"/>
+            </Grid>
+        </Border>
+
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,12,0,0">
+            <Button x:Name="BtnAutorizar" Content="Autorizar" Style="{StaticResource BotonPrimario}" Click="Autorizar_Click"/>
+            <Button x:Name="BtnBloquear" Content="Bloquear" Style="{StaticResource BotonClaro}" Click="Bloquear_Click"/>
+            <Button x:Name="BtnEliminar" Content="Quitar de la lista" Style="{StaticResource BotonClaro}" Click="Eliminar_Click"/>
+        </StackPanel>
+
+        <DataGrid x:Name="TablaEquipos" Style="{StaticResource Tabla}" SelectionChanged="Equipo_Seleccionado">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Código" Binding="{Binding Codigo}" Width="80"/>
+                <DataGridTextColumn Header="Equipo" Binding="{Binding Nombre}" Width="*"/>
+                <DataGridTextColumn Header="Tipo" Binding="{Binding Modelo}" Width="130"/>
+                <DataGridTextColumn Header="Estado" Binding="{Binding Estado}" Width="150"/>
+                <DataGridTextColumn Header="Última entrada" Binding="{Binding UltimaEntrada}" Width="140"/>
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

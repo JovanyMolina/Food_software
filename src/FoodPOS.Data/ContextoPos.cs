@@ -15,6 +15,7 @@ public class ContextoPos : DbContext
 
     public DbSet<Usuario> Usuarios => Set<Usuario>();
     public DbSet<Terminal> Terminales => Set<Terminal>();
+    public DbSet<DispositivoMovil> DispositivosMoviles => Set<DispositivoMovil>();
     public DbSet<Configuracion> Configuraciones => Set<Configuracion>();
     public DbSet<Bitacora> Bitacoras => Set<Bitacora>();
 
@@ -62,6 +63,7 @@ public class ContextoPos : DbContext
         convenciones.Properties<TipoMovimientoCaja>().HaveConversion<string>().HaveMaxLength(20);
         convenciones.Properties<FormaPago>().HaveConversion<string>().HaveMaxLength(20);
         convenciones.Properties<TipoMovimientoInventario>().HaveConversion<string>().HaveMaxLength(20);
+        convenciones.Properties<EstadoDispositivo>().HaveConversion<string>().HaveMaxLength(20);
 
         // Todas las fechas se guardan en UTC.
         convenciones.Properties<DateTime>().HaveColumnType("timestamp with time zone");
@@ -81,6 +83,18 @@ public class ContextoPos : DbContext
         {
             tabla.Property(t => t.Nombre).HasMaxLength(60).IsRequired();
             tabla.HasIndex(t => t.Nombre).IsUnique();
+        });
+
+        modelo.Entity<DispositivoMovil>(tabla =>
+        {
+            tabla.ToTable("dispositivos_moviles");
+            tabla.Property(d => d.Nombre).HasMaxLength(60).IsRequired();
+            tabla.Property(d => d.Modelo).HasMaxLength(40).IsRequired();
+            tabla.Property(d => d.ClaveHuella).HasMaxLength(64).IsRequired();
+            tabla.Property(d => d.Codigo).HasMaxLength(4).IsRequired();
+            tabla.Property(d => d.UltimaIp).HasMaxLength(45);
+            tabla.HasIndex(d => d.ClaveHuella).IsUnique();
+            tabla.HasOne(d => d.Autorizo).WithMany().HasForeignKey(d => d.AutorizoId).OnDelete(DeleteBehavior.Restrict);
         });
 
         modelo.Entity<Configuracion>(tabla =>

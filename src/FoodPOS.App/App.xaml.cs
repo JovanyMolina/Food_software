@@ -3,6 +3,7 @@ using System.Windows.Threading;
 using FoodPOS.App.Vistas;
 using FoodPOS.Data;
 using FoodPOS.Data.Servicios;
+using FoodPOS.Movil;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -46,6 +47,9 @@ public partial class App : Application
                 servicios.AddSingleton<ServicioInsumos>();
                 servicios.AddSingleton<ServicioCompras>();
                 servicios.AddSingleton<ServicioProveedores>();
+                servicios.AddSingleton<ServicioDispositivos>();
+                servicios.AddSingleton<SesionesMoviles>();
+                servicios.AddSingleton<ServidorMovil>();
                 var opcionesRespaldo = contexto.Configuration.GetSection("Respaldos").Get<OpcionesRespaldo>() ?? new OpcionesRespaldo();
                 servicios.AddSingleton(proveedor => new ServicioRespaldos(
                     proveedor.GetRequiredService<IDbContextFactory<ContextoPos>>(), cadenaConexion, opcionesRespaldo));
@@ -70,6 +74,7 @@ public partial class App : Application
             if (string.IsNullOrWhiteSpace(nombreTerminal)) nombreTerminal = Environment.MachineName;
             Sesion.Terminal = await Servicios.GetRequiredService<ServicioTerminales>().RegistrarAsync(nombreTerminal);
             IniciarRespaldosAutomaticos();
+            await IniciarCelularesAsync();
         }
         catch (Exception error)
         {
@@ -124,6 +129,42 @@ public partial class App : Application
             }
         };
         _relojRespaldos.Start();
+    }
+
+    private static DispatcherTimer? _relojCelulares;
+
+    /// <summary>Por qué no pudo encender el servicio de celulares (null = sin problema).</summary>
+    public static string? ErrorCelulares { get; private set; }
+
+    /// <summary>Cada 30 segundos revisa si esta PC debe atender a los celulares (se elige en Administración).</summary>
+    private static async Task IniciarCelularesAsync()
+    {
+        await SincronizarCelularesAsync();
+        _relojCelulares = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+        _relojCelulares.Tick += async (_, _) => await SincronizarCelularesAsync();
+        _relojCelulares.Start();
+    }
+
+    /// <summary>Enciende o apaga el servicio según la configuración. Un problema aquí nunca detiene la venta.</summary>
+    public static async Task SincronizarCelularesAsync()
+    {
+        try
+        {
+            var servidor = Servicios.GetRequiredService<ServidorMovil>();
+            var configuracion = await Servicios.GetRequiredService<ServicioConfiguracion>().ObtenerMovilAsync();
+            var leToca = configuracion.TerminalId == Sesion.Terminal.Id;
+            if (servidor.Encendido && (!leToca || servidor.Puerto != configuracion.Puerto)) await servidor.ApagarAsync();
+            if (leToca && !servidor.Encendido)
+            {
+                var soloEstaPc = Servicios.GetRequiredService<IConfiguration>().GetValue("Movil:SoloEstaPc", false);
+                await servidor.EncenderAsync(configuracion.Puerto, Sesion.Terminal.Id, soloEstaPc);
+            }
+            ErrorCelulares = null;
+        }
+        catch (Exception error)
+        {
+            ErrorCelulares = ErroresBaseDatos.MensajeAmigable(error);
+        }
     }
 
     public static void MostrarInicioSesion()

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1E1F24">
+  <title>FoodPOS</title>
+  <link rel="icon" href="/icono.svg">
+  <link rel="apple-touch-icon" href="/icono.png">
+  <link rel="manifest" href="/app.webmanifest">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <header>
+    <img src="/logo.svg" alt="FoodPOS" height="28">
+    <span id="negocio"></span>
+  </header>
+  <p id="sinConexion" role="status" hidden>Sin conexión con la PC servidor. Revisa el Wi-Fi; se reintenta solo.</p>
+
+  <main>
+    <section id="pantallaCargando"><p>Conectando…</p></section>
+
+    <section id="pantallaPermiso" hidden>
+      <h1>Registrar este equipo</h1>
+      <p>Solo se hace una vez. Un administrador lo autoriza desde la PC.</p>
+      <form id="formaPermiso">
+        <label for="nombreEquipo">Nombre del equipo</label>
+        <input id="nombreEquipo" maxlength="60" autocomplete="off" placeholder="Celular de Ana" required>
+        <p class="error" role="alert"></p>
+        <button class="principal">Pedir permiso</button>
+      </form>
+    </section>
+
+    <section id="pantallaEspera" hidden>
+      <h1>Falta que te autoricen</h1>
+      <p>Pide a un administrador que abra <b>Celulares y tabletas</b> en la PC y autorice el equipo con este código:</p>
+      <p id="codigo"></p>
+      <p id="nombreEspera"></p>
+      <p>Esta pantalla avanza sola.</p>
+    </section>
+
+    <section id="pantallaBloqueado" hidden>
+      <h1>Equipo bloqueado</h1>
+      <p>Un administrador bloqueó este equipo. Si lo necesitas, pide que lo autorice de nuevo desde la PC.</p>
+    </section>
+
+    <section id="pantallaPin" hidden>
+      <h1>Escribe tu PIN</h1>
+      <div id="puntos" role="status" aria-label="0 dígitos"></div>
+      <p class="error" role="alert"></p>
+      <div id="teclado"></div>
+    </section>
+
+    <section id="pantallaInicio" hidden>
+      <h1 id="saludo"></h1>
+      <p id="rol"></p>
+      <p>Este equipo ya está conectado. Las mesas y los pedidos se agregan en la siguiente etapa.</p>
+      <button id="salir" class="claro">Cerrar sesión</button>
+    </section>
+  </main>
+  <noscript>Activa JavaScript en el navegador para usar FoodPOS.</noscript>
+  <script src="/app.js"></script>
+</body>
+</html>

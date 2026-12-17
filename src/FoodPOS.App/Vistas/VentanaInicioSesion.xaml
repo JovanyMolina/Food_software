@@ -13,7 +13,8 @@
         </Grid.RowDefinitions>
 
         <StackPanel>
-            <TextBlock Text="FoodPOS" FontSize="32" FontWeight="Bold" Foreground="{StaticResource Acento}" HorizontalAlignment="Center"/>
+            <Image Source="{StaticResource LogoHorizontalOscuro}" Height="56" HorizontalAlignment="Center"
+                   AutomationProperties.Name="FoodPOS"/>
             <TextBlock x:Name="TxtTerminal" FontSize="13" Foreground="{StaticResource TextoSuave}" HorizontalAlignment="Center" Margin="0,4,0,0"/>
         </StackPanel>
 

@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo/kit/foodpos-horizontal.svg" alt="FoodPOS" width="360"></p>
+
 # FoodPOS
 
 **Punto de venta de escritorio para restaurantes.** Funciona en Windows, **100 % en la red local** (no necesita internet) y en **varias PCs a la vez**: varias cajas, meseros que toman pedidos desde otras computadoras y una sola base de datos PostgreSQL en una PC servidor.
@@ -31,6 +33,7 @@
 | **Caja** | Una caja por PC. Apertura con fondo inicial, entradas y retiros de efectivo con motivo, **Corte X** (parcial) y **Corte Z** (cierre). En el Z el cajero cuenta los billetes y monedas sin ver cuánto debería haber, y el sistema le muestra después el faltante o sobrante. También hay historial de cortes. |
 | **Impresión** | Ticket, cuenta, comanda a cocina (y aviso cuando se cancela algo), cortes y apertura del cajón. Funciona con impresoras térmicas USB, de red o compartidas. |
 | **Inventario** | Inventario opcional por producto, insumos con recetas que se descuentan al vender, proveedores, compras con costo promedio, mermas, conteo físico y alertas de "se está acabando". |
+| **Celulares y tabletas** | En construcción: el personal ya puede conectar su teléfono por el Wi-Fi del local con un QR, autorización del administrador y PIN. Tomar pedidos desde el teléfono es la siguiente etapa. |
 | **Reportes** | Ventas por rango de fechas: productos, categorías, por día y por hora, formas de pago, meseros y tipo de pedido. Se exportan a Excel. Búsqueda y reimpresión de tickets. |
 | **Seguridad** | Entrada con PIN (guardado cifrado con BCrypt) y tres roles. Cada acción importante queda en una **bitácora** con usuario, PC y hora. |
 | **Respaldos** | Respaldos automáticos y manuales con `pg_dump`, con copia opcional a USB o a otra carpeta. |
@@ -175,7 +178,7 @@ La PC que hace la acción es la que imprime: la comanda sale por la impresora de
 ### Cada PC (cajas, meseros, oficina)
 
 - Windows 10 u 11 de 64 bits, con 4 GB de RAM como mínimo.
-- **.NET 8 Desktop Runtime** (x64), que se descarga gratis de Microsoft.
+- **.NET 8 Desktop Runtime** y **ASP.NET Core 8 Runtime** (x64), que se descargan gratis de Microsoft. Sin los dos, FoodPOS no abre.
 - Conexión a la red local del servidor. Funciona por cable o por Wi-Fi; para las cajas es mejor cable.
 - Recomendado: pantalla táctil o de al menos 1366×768.
 
@@ -249,6 +252,21 @@ Copia la carpeta del programa y crea junto a `FoodPOS.exe` un archivo **`appsett
 | Cobro | Corte Z | Productos |
 |---|---|---|
 | ![Cobro](docs/captura_cobro.png) | ![Corte Z](docs/captura_corte_z.png) | ![Productos](docs/captura_productos.png) |
+
+### Celulares y tabletas
+
+No se instala nada en el teléfono: se usa el navegador, dentro de la red del local y sin internet.
+
+1. En la PC servidor abre **Administración → Celulares y tabletas** y pulsa **Usar esta PC**. Solo una PC atiende a los teléfonos, y FoodPOS debe quedarse **abierto** en ella.
+2. Conecta el teléfono al Wi-Fi del local, escanea el **código QR**, escribe un nombre para el equipo y pide permiso.
+3. En la PC aparece el equipo con un **código de 4 números**. Si es el mismo que muestra el teléfono, pulsa **Autorizar**.
+4. El mesero entra con su PIN de siempre. Tras 5 PIN equivocados seguidos, ese equipo espera 5 minutos.
+
+Si se pierde un teléfono, selecciónalo y pulsa **Bloquear**: deja de funcionar de inmediato.
+
+**Si la página no abre en el teléfono:** en Windows, marca el Wi-Fi del local como red **privada** y permite FoodPOS en el Firewall para redes privadas. Dale IP fija a la PC para que la dirección no cambie.
+
+**Seguridad:** la conexión va sin cifrar (`http`), así que quien esté en el mismo Wi-Fi podría espiarla. Usa un Wi-Fi con contraseña solo para el personal, **distinto al de los clientes**. Nunca abras este puerto a internet en el router.
 
 ---
 
@@ -389,7 +407,7 @@ docker exec -it postgres-db psql -U admin -d foot_software
 dotnet test
 ```
 
-- Son 90 pruebas: caja, ventas, cobro, cancelaciones, inventario, recetas, compras, proveedores, impresión, reportes, respaldos y concurrencia (por ejemplo, 12 ventas simultáneas que comparten un insumo).
+- Son 107 pruebas: celulares, código QR, caja, ventas, cobro, cancelaciones, inventario, recetas, compras, proveedores, impresión, reportes, respaldos y concurrencia (por ejemplo, 12 ventas simultáneas que comparten un insumo).
 - Usan una base **aparte**, `foot_software_pruebas`, que se borra y se vuelve a crear en cada corrida. Por seguridad, solo borran bases cuyo nombre termine en `_pruebas`.
 - Toman usuario y contraseña de `src/FoodPOS.App/appsettings.Local.json`.
 - En Visual Studio: **Prueba → Explorador de pruebas → Ejecutar todo**.
@@ -417,18 +435,21 @@ docker cp postgres-db:/tmp/respaldo.dump .\respaldo.dump
 
 ## 11. Estructura del código
 
-La solución tiene tres capas. Cada una solo conoce a la de abajo:
+La solución está dividida en capas. Cada una solo conoce a las de abajo:
 
 ```mermaid
 flowchart TB
     APP["<b>FoodPOS.App</b> (WPF)<br/>Pantallas: lo que ve el usuario"]
+    MOVIL["<b>FoodPOS.Movil</b><br/>Servidor web local y páginas para celulares"]
     DATA["<b>FoodPOS.Data</b><br/>Servicios (reglas del negocio), ContextoPos,<br/>migraciones e impresión ESC/POS"]
     DOM["<b>FoodPOS.Domain</b><br/>Entidades y enumeraciones (sin dependencias)"]
     PG[("PostgreSQL")]
     TEST["<b>FoodPOS.Pruebas</b> (xUnit)"]
+    APP --> MOVIL --> DATA
     APP --> DATA --> DOM
     DATA --> PG
     TEST --> DATA
+    TEST --> MOVIL
 ```
 
 Las pantallas **no tienen reglas del negocio**: solo leen lo que escribe el usuario y llaman a un servicio, por ejemplo `ServicioPedidos.CobrarAsync(...)`. Los servicios validan, abren la transacción y guardan. Por eso las reglas se pueden probar sin abrir ventanas.
@@ -437,15 +458,22 @@ Las pantallas **no tienen reglas del negocio**: solo leen lo que escribe el usua
 FoodPOS.sln                    Se abre con Visual Studio 2022
 src/
   FoodPOS.Domain/
-    Entidades/                 Usuarios, Catalogo, Caja, Pedidos, Inventario, Insumos
+    Entidades/                 Usuarios, Catalogo, Caja, Pedidos, Inventario, Insumos,
+                               Dispositivos
     Enumeraciones.cs           Roles, estados de mesa y pedido, formas de pago...
   FoodPOS.Data/
     ContextoPos.cs             Tablas, índices y reglas de la base de datos (EF Core)
     Migraciones/               Historial de cambios de la base de datos
     Servicios/                 Autenticacion, Terminales, Usuarios, Catalogo, Mesas,
                                Caja, Pedidos, Inventario, Insumos, Compras,
-                               Proveedores, Reportes, Respaldos, Configuracion
+                               Proveedores, Reportes, Respaldos, Configuracion,
+                               Dispositivos
     Impresion/                 Plantillas de ticket/comanda/corte, ESC/POS y envío
+  FoodPOS.Movil/
+    ServidorMovil.cs           Servidor web para celulares (solo red local)
+    SesionesMoviles.cs         Quién está usando cada celular
+    CodigoQr.cs, RedLocal.cs   Código QR y dirección de la PC
+    Web/                       Página que se ve en el teléfono
   FoodPOS.App/
     App.xaml.cs                Arranque: configuración, servicios, migraciones, respaldos
     Vistas/                    Inicio de sesión, ventana principal y menú
@@ -453,7 +481,7 @@ src/
       Cobro/                   Caja, Corte Z, reporte de corte, tickets
       Administracion/          Productos, categorías, insumos, recetas, compras,
                                proveedores, conteo, mesas, usuarios, cajas,
-                               reportes, cortes, impresoras, respaldos
+                               reportes, cortes, impresoras, celulares, respaldos
     appsettings.json           Valores por defecto (sin contraseñas)
     appsettings.Local.json     Conexión y contraseña de ESTA PC (no se sube a git)
 tests/FoodPOS.Pruebas/         Pruebas automáticas
@@ -481,6 +509,7 @@ erDiagram
     COMPRAS ||--o{ COMPRA_RENGLONES : "renglones"
     USUARIOS ||--o{ PEDIDOS : "atiende"
     USUARIOS ||--o{ BITACORAS : "acciones"
+    USUARIOS ||--o{ DISPOSITIVOS_MOVILES : "autoriza"
 ```
 
 ---
@@ -496,6 +525,7 @@ erDiagram
 | 5 | Impresión ESC/POS: ticket, cuenta, comanda, cortes, cajón | ✅ |
 | 6 | Reportes, reimpresión de tickets y respaldos | ✅ |
 | 7 | Inventario avanzado: insumos, recetas, proveedores, compras, mermas, conteo | ✅ |
-| 8 | Facturación electrónica CFDI 4.0 (la única parte que usará internet) | Planeado |
+| 8 | Celulares y tabletas para meseros (4 etapas) | Etapa 1 ✅ |
+| 9 | Facturación electrónica CFDI 4.0 (la única parte que usará internet) | Planeado |
 
 El detalle de cada fase y el diseño de la facturación están en [docs/PLAN.md](docs/PLAN.md).

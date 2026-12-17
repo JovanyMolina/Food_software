@@ -3,6 +3,11 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              ShutdownMode="OnExplicitShutdown">
     <Application.Resources>
+        <ResourceDictionary>
+        <ResourceDictionary.MergedDictionaries>
+            <ResourceDictionary Source="Recursos/Logo.xaml"/>
+        </ResourceDictionary.MergedDictionaries>
+
         <!-- ===== Colores ===== -->
         <!-- Oscuros: inicio de sesión, barra superior y menú lateral -->
         <SolidColorBrush x:Key="Fondo" Color="#1E1F24"/>
@@ -234,5 +239,6 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        </ResourceDictionary>
     </Application.Resources>
 </Application>

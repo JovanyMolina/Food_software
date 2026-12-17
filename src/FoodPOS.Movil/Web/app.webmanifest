@@ -1,0 +1,13 @@
+{
+  "name": "FoodPOS",
+  "short_name": "FoodPOS",
+  "lang": "es-MX",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1E1F24",
+  "theme_color": "#1E1F24",
+  "icons": [
+    { "src": "/icono.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/icono.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

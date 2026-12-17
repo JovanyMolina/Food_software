@@ -527,6 +527,87 @@ namespace FoodPOS.Data.Migraciones
                         });
                 });
 
+            modelBuilder.Entity("FoodPOS.Domain.Entidades.DispositivoMovil", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("AutorizoId")
+                        .HasColumnType("integer")
+                        .HasColumnName("autorizo_id");
+
+                    b.Property<string>("ClaveHuella")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("clave_huella");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(4)
+                        .HasColumnType("character varying(4)")
+                        .HasColumnName("codigo");
+
+                    b.Property<DateTime?>("EsperaHasta")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("espera_hasta");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("estado");
+
+                    b.Property<DateTime?>("FechaAutorizacion")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_autorizacion");
+
+                    b.Property<DateTime>("FechaSolicitud")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_solicitud");
+
+                    b.Property<int>("IntentosFallidos")
+                        .HasColumnType("integer")
+                        .HasColumnName("intentos_fallidos");
+
+                    b.Property<string>("Modelo")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("modelo");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("nombre");
+
+                    b.Property<DateTime?>("UltimaConexion")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ultima_conexion");
+
+                    b.Property<string>("UltimaIp")
+                        .HasMaxLength(45)
+                        .HasColumnType("character varying(45)")
+                        .HasColumnName("ultima_ip");
+
+                    b.HasKey("Id")
+                        .HasName("pk_dispositivos_moviles");
+
+                    b.HasIndex("AutorizoId")
+                        .HasDatabaseName("ix_dispositivos_moviles_autorizo_id");
+
+                    b.HasIndex("ClaveHuella")
+                        .IsUnique()
+                        .HasDatabaseName("ix_dispositivos_moviles_clave_huella");
+
+                    b.ToTable("dispositivos_moviles", (string)null);
+                });
+
             modelBuilder.Entity("FoodPOS.Domain.Entidades.Insumo", b =>
                 {
                     b.Property<int>("Id")
@@ -1636,6 +1717,17 @@ namespace FoodPOS.Data.Migraciones
                     b.Navigation("Insumo");
 
                     b.Navigation("Producto");
+                });
+
+            modelBuilder.Entity("FoodPOS.Domain.Entidades.DispositivoMovil", b =>
+                {
+                    b.HasOne("FoodPOS.Domain.Entidades.Usuario", "Autorizo")
+                        .WithMany()
+                        .HasForeignKey("AutorizoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_dispositivos_moviles_usuarios_autorizo_id");
+
+                    b.Navigation("Autorizo");
                 });
 
             modelBuilder.Entity("FoodPOS.Domain.Entidades.Modificador", b =>

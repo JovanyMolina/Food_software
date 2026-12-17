@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\FoodPOS.Data\FoodPOS.Data.csproj" />
+    <ProjectReference Include="..\..\src\FoodPOS.Movil\FoodPOS.Movil.csproj" />
   </ItemGroup>
 
 </Project>

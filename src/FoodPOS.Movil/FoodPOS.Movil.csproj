@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Servidor web de .NET (Kestrel). Viene con .NET, no es un paquete aparte. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\FoodPOS.Data\FoodPOS.Data.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Las páginas van dentro del .dll: no hay archivos sueltos que se puedan perder. -->
+    <EmbeddedResource Include="Web\**" LogicalName="Web/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

@@ -65,6 +65,7 @@ public partial class VentanaPrincipal : Window
             nameof(MenuCortes) => new VistaCortes(),
             nameof(MenuTickets) => new VistaTickets(),
             nameof(MenuReportes) => new VistaReportes(),
+            nameof(MenuCelulares) => new VistaCelulares(),
             nameof(MenuRespaldos) => new VistaRespaldos(),
             nameof(MenuImpresion) => new VistaImpresion(),
             nameof(MenuProductos) => new VistaProductos(),

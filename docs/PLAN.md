@@ -54,9 +54,31 @@ conectadas a un servidor **PostgreSQL** dentro del mismo local.
 | 5 | Impresión ESC/POS: ticket, cuenta, comanda a cocina (y aviso de cancelación), cortes, apertura del cajón; impresoras de Windows, de red o archivo de prueba, configurables por PC | ✅ Hecho |
 | 6 | Reportes de ventas por rango (productos, categorías, día, hora, pago, mesero) con exportación a Excel; búsqueda y reimpresión de tickets; respaldos con `pg_dump` (manual y automático, copia a USB) | ✅ Hecho |
 | 7 | Inventario avanzado: insumos con costo promedio, recetas por producto (se descuentan al vender), compras a proveedores, mermas y conteo físico con diferencias | ✅ Hecho |
-| 8 | **Facturación electrónica CFDI 4.0** (ver abajo) | Planeado, para más adelante |
+| 8 | **Celulares y tabletas** para que los meseros tomen pedidos (ver abajo) | Etapa 1 hecha |
+| 9 | **Facturación electrónica CFDI 4.0** (ver abajo) | Planeado, para más adelante |
 
-## Fase 8: Facturación electrónica (CFDI 4.0), planeada para más adelante
+## Fase 8: Celulares y tabletas
+
+El mesero toma el pedido en la mesa desde el navegador de su teléfono; el cliente nunca usa el sistema.
+El flujo es el mismo de siempre: se envía a cocina y la **comanda sale impresa** en la impresora de la PC servidor.
+El cobro, los cortes y las cancelaciones de lo ya enviado se quedan en las PCs.
+
+| Etapa | Contenido | Estado |
+|---|---|---|
+| 1 | Servidor web local, QR para el personal, autorización de cada equipo y entrada con PIN | ✅ Hecho |
+| 2 | Mesas, menú, pedido y envío a cocina con impresión de la comanda | Siguiente |
+| 3 | Pedir la cuenta, avisos y reimpresión de comanda | Planeado |
+| 4 | Zona Wi-Fi de la PC cuando no hay router, avisos de red y firewall, pruebas con teléfonos reales | Planeado |
+
+**Decisiones de la etapa 1**
+- El servidor web (`src/FoodPOS.Movil`) corre **dentro de FoodPOS** en la PC elegida; si se cierra el programa, los teléfonos se quedan sin servicio.
+- Qué PC atiende y en qué puerto se guarda en `configuraciones` (`movil.servidor`) y se cambia desde la pantalla.
+- Los equipos están en `dispositivos_moviles`, separados de `terminales` para que no aparezcan en la lista de cajas. Solo se guarda la huella de su clave.
+- La sesión termina con 2 horas sin uso, a las 14 horas, al bloquear el equipo, al desactivar al usuario o al cambiar su PIN.
+- Solo se atienden direcciones de red local. La conexión es `http` sin cifrar: hace falta un Wi-Fi del personal separado del de los clientes.
+- Para desarrollo, `"Movil": { "SoloEstaPc": true }` en `appsettings.Local.json` hace que solo responda a esta PC.
+
+## Fase 9: Facturación electrónica (CFDI 4.0), planeada para más adelante
 
 Timbrar es lo **único** que necesita internet. El POS debe seguir vendiendo aunque no haya conexión.
 

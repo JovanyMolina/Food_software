@@ -17,7 +17,8 @@
         <!-- ===== Barra superior ===== -->
         <Border Grid.ColumnSpan="3" Background="{StaticResource Fondo}">
             <DockPanel Margin="20,0" LastChildFill="False">
-                <TextBlock Text="FoodPOS" FontSize="22" FontWeight="Bold" Foreground="{StaticResource Acento}" VerticalAlignment="Center"/>
+                <Image Source="{StaticResource LogoHorizontalOscuro}" Height="30" VerticalAlignment="Center"
+                       AutomationProperties.Name="FoodPOS"/>
                 <TextBlock x:Name="TxtUsuario" Margin="24,0,0,0" FontSize="15" Foreground="{StaticResource Texto}" VerticalAlignment="Center"/>
                 <Button DockPanel.Dock="Right" Content="Cerrar sesión" Height="38" Margin="0"
                         Style="{StaticResource BotonSecundario}" Click="CerrarSesion_Click"/>
@@ -55,6 +56,7 @@
                     <RadioButton x:Name="MenuReportes" Content="Reportes de ventas" Style="{StaticResource BotonMenu}" GroupName="Menu" Checked="Menu_Seleccionado"/>
                     <RadioButton x:Name="MenuCortes" Content="Historial de cortes" Style="{StaticResource BotonMenu}" GroupName="Menu" Checked="Menu_Seleccionado"/>
                     <RadioButton x:Name="MenuImpresion" Content="Impresoras y ticket" Style="{StaticResource BotonMenu}" GroupName="Menu" Checked="Menu_Seleccionado"/>
+                    <RadioButton x:Name="MenuCelulares" Content="Celulares y tabletas" Style="{StaticResource BotonMenu}" GroupName="Menu" Checked="Menu_Seleccionado"/>
                     <RadioButton x:Name="MenuRespaldos" Content="Respaldos" Style="{StaticResource BotonMenu}" GroupName="Menu" Checked="Menu_Seleccionado"/>
                 </StackPanel>
             </StackPanel>

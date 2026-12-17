@@ -1,0 +1,48 @@
+:root {
+  --fondo: #1E1F24; --claro: #F3F4F6; --texto: #1F2329; --gris: #5B616C;
+  --borde: #DDE0E6; --acento: #B9540F; --error: #B4232A;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; min-height: 100vh; background: var(--claro); color: var(--texto);
+  font: 17px/1.45 system-ui, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent;
+}
+header {
+  background: var(--fondo); color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: calc(12px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left));
+}
+header img { flex: none; }
+#negocio { font-size: 15px; color: #C9CCD3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#sinConexion { margin: 0; padding: 10px 16px; background: var(--error); color: #fff; font-size: 15px; }
+
+main { max-width: 420px; margin: 0 auto; padding: 28px 20px calc(28px + env(safe-area-inset-bottom)); }
+h1 { font-size: 26px; line-height: 1.2; margin: 0 0 10px; }
+p { margin: 0 0 16px; }
+label { display: block; font-weight: 600; margin: 20px 0 6px; }
+input { width: 100%; font: inherit; padding: 14px; border: 1px solid #8C929C; border-radius: 8px; background: #fff; color: inherit; }
+button { font: inherit; font-weight: 600; min-height: 52px; border: 0; border-radius: 8px; cursor: pointer; touch-action: manipulation; }
+button:active { opacity: .75; }
+button:disabled { opacity: .45; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
+.principal { width: 100%; background: var(--acento); color: #fff; }
+.claro { width: 100%; background: #fff; color: var(--texto); border: 1px solid #8C929C; }
+.error { color: var(--error); min-height: 1.45em; margin: 10px 0; }
+
+#codigo { font-size: 64px; font-weight: 700; line-height: 1; letter-spacing: .08em; font-variant-numeric: tabular-nums; margin: 24px 0 12px; }
+#nombreEspera, #rol { color: var(--gris); }
+
+#pantallaPin { text-align: center; }
+#puntos { display: flex; justify-content: center; gap: 14px; height: 20px; margin: 20px 0 4px; }
+#puntos i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--gris); }
+#puntos i.lleno { background: var(--texto); border-color: var(--texto); }
+#teclado { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 330px; margin: 0 auto; }
+#teclado button { min-height: 66px; font-size: 26px; background: #fff; border: 1px solid var(--borde); color: var(--texto); }
+#teclado button.principal { background: var(--acento); color: #fff; font-size: 18px; border: 0; }
+#teclado button.borrar { font-size: 17px; }
+
+@media (max-height: 600px) {
+  main { padding-top: 14px; }
+  #puntos { margin-top: 8px; }
+  #teclado button { min-height: 50px; }
+}

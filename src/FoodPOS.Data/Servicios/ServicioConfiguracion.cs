@@ -5,15 +5,20 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FoodPOS.Data.Servicios;
 
+/// <summary>Qué PC atiende a los celulares y en qué puerto.</summary>
+public record ConfiguracionMovil(int? TerminalId = null, string? Terminal = null, int Puerto = 8080);
+
 /// <summary>
 /// Ajustes guardados en la tabla "configuraciones" (clave → valor en JSON):
 /// - "negocio": datos del ticket, iguales para todas las PCs.
 /// - "impresion.terminal.{id}": impresoras de cada PC.
+/// - "movil.servidor": PC que atiende a los celulares y tabletas.
 /// Así se configuran desde la app, sin editar archivos en cada computadora.
 /// </summary>
 public class ServicioConfiguracion
 {
     private const string ClaveNegocio = "negocio";
+    private const string ClaveMovil = "movil.servidor";
     private static string ClaveImpresion(int terminalId) => $"impresion.terminal.{terminalId}";
 
     private static readonly JsonSerializerOptions Opciones = new() { WriteIndented = false };
@@ -49,6 +54,16 @@ public class ServicioConfiguracion
             throw new InvalidOperationException("El ancho debe estar entre 24 y 64 caracteres (48 para papel de 80 mm, 32 para 58 mm).");
         configuracion = configuracion with { Ticket = Validar(configuracion.Ticket, "tickets"), Cocina = Validar(configuracion.Cocina, "cocina") };
         await EscribirAsync(ClaveImpresion(terminalId), configuracion, usuarioId, "GuardarImpresoras");
+    }
+
+    public Task<ConfiguracionMovil> ObtenerMovilAsync() => LeerAsync(ClaveMovil, () => new ConfiguracionMovil());
+
+    /// <summary>Solo una PC atiende a los celulares. TerminalId null = apagado.</summary>
+    public Task GuardarMovilAsync(ConfiguracionMovil configuracion, int? usuarioId)
+    {
+        if (configuracion.Puerto is < 1024 or > 65535)
+            throw new InvalidOperationException("El puerto debe estar entre 1024 y 65535.");
+        return EscribirAsync(ClaveMovil, configuracion, usuarioId, "GuardarCelulares");
     }
 
     private static DestinoImpresora Validar(DestinoImpresora destino, string nombre)

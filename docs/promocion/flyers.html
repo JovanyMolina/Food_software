@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>FoodPOS — Flyers de promoción</title>
+<!--
+  Flyers de FoodPOS, 1080 × 1350 px (formato 4:5 para Facebook e Instagram).
+
+  Ver todos:        abre este archivo en el navegador.
+  Ver uno solo:     flyers.html#3
+  Exportar a PNG:   powershell -File exportar-flyers.ps1
+
+  Datos de contacto: cambia CONTACTO (abajo, en el <script>) y vuelve a exportar.
+-->
+<style>
+  :root {
+    --naranja: #E8833A;
+    --naranja-osc: #C96A24;
+    --carbon: #1E1F24;
+    --carbon-2: #2A2C33;
+    --carbon-3: #3A3D46;
+    --crema: #F6F1EA;
+    --blanco: #FFFFFF;
+    --gris: #9A9CA6;
+    --rojo: #E5484D;
+    --verde: #2FA36B;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0d0d10;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    display: flex; flex-direction: column; align-items: center; gap: 48px;
+    padding: 48px 0;
+  }
+  body.uno { padding: 0; gap: 0; background: transparent; }
+  body.uno .flyer:not(.activo) { display: none; }
+
+  .flyer {
+    width: 1080px; height: 1350px; position: relative; overflow: hidden;
+    padding: 72px 80px 0; display: flex; flex-direction: column;
+  }
+  .oscuro  { background: var(--carbon); color: var(--blanco); }
+  .crema   { background: var(--crema);  color: var(--carbon); }
+  .naranja { background: var(--naranja); color: var(--carbon); }
+
+  .display {
+    font-family: "Bahnschrift", "Segoe UI", sans-serif;
+    font-variation-settings: "wght" 700, "wdth" 75;
+    line-height: .92; letter-spacing: -1px; text-transform: none;
+  }
+  .logo { height: 58px; display: block; align-self: flex-start; }
+  .etiqueta {
+    font-family: "Bahnschrift", sans-serif; font-variation-settings: "wght" 600, "wdth" 100;
+    font-size: 22px; letter-spacing: 4px; text-transform: uppercase;
+  }
+  h1 { font-size: 106px; margin-top: 48px; }
+  h1 em { font-style: normal; color: var(--naranja); }
+  .naranja h1 em { color: var(--blanco); }
+  .sub { font-size: 31px; line-height: 1.35; margin-top: 26px; max-width: 880px; }
+  .oscuro .sub { color: #C9CBD3; }
+  .crema .sub, .naranja .sub { color: #3B3D45; }
+  .sub b { color: inherit; font-weight: 700; }
+  .oscuro .sub b { color: var(--blanco); }
+
+  /* Barra inferior con llamado a la acción */
+  .cta {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 150px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 80px;
+  }
+  .oscuro .cta, .crema .cta { background: var(--naranja); color: var(--carbon); }
+  .naranja .cta { background: var(--carbon); color: var(--blanco); }
+  .cta .accion { font-size: 44px; }
+  .cta .contacto { text-align: right; font-size: 28px; line-height: 1.3; font-weight: 600; }
+  .cta .contacto small { display: block; font-size: 20px; font-weight: 500; opacity: .75; letter-spacing: 1px; text-transform: uppercase; }
+  /* Dientes de ticket arriba de la barra: el mismo corte del logo */
+  .cta::before {
+    content: ""; position: absolute; left: 0; right: 0; top: -22px; height: 23px;
+    background: inherit;
+    -webkit-mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top/44px 100%;
+            mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top/44px 100%;
+  }
+
+  .escena { position: absolute; left: 0; right: 0; bottom: 150px; }
+
+  /* ---------- Ticket genérico ---------- */
+  .ticket {
+    background: #FFFDF9; color: #222; font-family: Consolas, "Cascadia Mono", monospace;
+    font-size: 24px; line-height: 1.55; padding: 36px 40px 56px; position: relative;
+    box-shadow: 0 30px 60px rgba(0,0,0,.35);
+  }
+  .ticket::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -18px; height: 19px;
+    background: #FFFDF9;
+    -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom/36px 100%;
+            mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom/36px 100%;
+  }
+  .ticket .c { text-align: center; }
+  .ticket .r { display: flex; justify-content: space-between; }
+  .ticket hr { border: 0; border-top: 2px dashed #bbb; margin: 14px 0; }
+  .ticket .b { font-weight: 700; }
+
+  /* ---------- F1: sin internet ---------- */
+  .f1 .wifi { position: absolute; right: 80px; top: 250px; width: 300px; opacity: .14; }
+  .f1 .ticket { position: absolute; left: 100px; bottom: 60px; width: 450px; font-size: 22px; transform: rotate(-4deg); }
+  .f1 .estado {
+    position: absolute; right: 80px; bottom: 110px; width: 380px;
+    background: var(--carbon-2); border: 2px solid var(--carbon-3); border-radius: 24px; padding: 30px 34px;
+  }
+  .f1 .estado .lin { display: flex; align-items: center; gap: 16px; font-size: 27px; padding: 10px 0; }
+  .f1 .punto { width: 18px; height: 18px; border-radius: 50%; flex: none; }
+
+  /* ---------- F2: multicaja ---------- */
+  .f2 .red { position: absolute; left: 0; right: 0; bottom: 190px; height: 520px; }
+  .f2 svg.lineas { position: absolute; inset: 0; }
+  .nodo {
+    position: absolute; width: 250px; padding: 22px 20px; border-radius: 22px;
+    background: var(--carbon); color: var(--blanco); text-align: center;
+    box-shadow: 0 18px 40px rgba(0,0,0,.25);
+  }
+  .nodo .ico { width: 64px; height: 64px; margin: 0 auto 10px; display: block; }
+  .nodo b { display: block; font-size: 28px; }
+  .nodo span { font-size: 21px; color: #B9BBC4; }
+  .nodo.centro { background: var(--blanco); color: var(--carbon); width: 300px; }
+  .nodo.centro span { color: #555; }
+
+  /* ---------- F3: corte Z ---------- */
+  .f3 .ticket { position: absolute; right: 90px; bottom: 60px; width: 520px; transform: rotate(3deg); }
+  .f3 .sello {
+    margin-top: 16px; background: var(--rojo); color: #fff; text-align: center;
+    font-family: "Bahnschrift", sans-serif; font-variation-settings: "wght" 700, "wdth" 85;
+    font-size: 40px; padding: 10px; border-radius: 8px;
+  }
+  .f3 .pasos { position: absolute; left: 80px; bottom: 110px; width: 380px; display: flex; flex-direction: column; gap: 26px; }
+  .f3 .paso { display: flex; gap: 20px; align-items: flex-start; font-size: 27px; line-height: 1.3; }
+  .f3 .paso i {
+    font-style: normal; flex: none; width: 56px; height: 56px; border-radius: 50%;
+    background: var(--carbon); color: var(--naranja); display: grid; place-items: center;
+    font-family: "Bahnschrift", sans-serif; font-variation-settings: "wght" 700; font-size: 30px;
+  }
+
+  /* ---------- F4: inventario ---------- */
+  .tarjeta {
+    background: var(--carbon-2); border: 2px solid var(--carbon-3); border-radius: 26px; padding: 34px 38px;
+  }
+  .f4 .receta { position: absolute; left: 80px; bottom: 60px; width: 560px; }
+  .f4 .receta h3 { font-size: 34px; margin-bottom: 6px; }
+  .f4 .receta .meta { color: var(--gris); font-size: 22px; margin-bottom: 20px; }
+  .f4 .fila { display: flex; justify-content: space-between; font-size: 25px; padding: 8px 0; border-bottom: 1px solid var(--carbon-3); }
+  .f4 .fila span:last-child { color: #C9CBD3; font-family: Consolas, monospace; }
+  .f4 .total { display: flex; justify-content: space-between; font-size: 30px; font-weight: 700; padding-top: 18px; }
+  .f4 .total span:last-child { color: var(--naranja); }
+  .f4 .alerta {
+    position: absolute; right: 80px; bottom: 260px; width: 330px;
+    background: var(--naranja); color: var(--carbon); border-radius: 22px; padding: 26px 28px;
+    transform: rotate(3deg); box-shadow: 0 24px 50px rgba(0,0,0,.4);
+  }
+  .f4 .alerta b { display: block; font-size: 22px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 8px; }
+  .f4 .alerta p { font-size: 28px; line-height: 1.3; }
+  .f4 .chips { position: absolute; right: 80px; bottom: 90px; width: 330px; display: flex; flex-wrap: wrap; gap: 12px; }
+  .chip { border: 2px solid var(--carbon-3); color: #DADCE3; border-radius: 99px; padding: 10px 20px; font-size: 22px; }
+
+  /* ---------- F5: seguridad ---------- */
+  .f5 .pin {
+    position: absolute; left: 80px; bottom: 50px; width: 430px;
+    background: var(--carbon); color: #fff; border-radius: 28px; padding: 34px;
+    box-shadow: 0 30px 60px rgba(0,0,0,.3);
+  }
+  .f5 .pin h3 { font-size: 28px; }
+  .f5 .pin p { color: #B9BBC4; font-size: 21px; margin: 6px 0 20px; }
+  .f5 .puntos { display: flex; gap: 18px; justify-content: center; margin-bottom: 24px; }
+  .f5 .puntos i { width: 24px; height: 24px; border-radius: 50%; background: var(--naranja); }
+  .f5 .puntos i.v { background: transparent; border: 3px solid var(--carbon-3); }
+  .f5 .teclas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .f5 .teclas span {
+    background: var(--carbon-2); border-radius: 14px; text-align: center; padding: 14px 0;
+    font-family: "Bahnschrift", sans-serif; font-size: 32px;
+  }
+  .f5 .bitacora {
+    position: absolute; right: 80px; bottom: 90px; width: 440px;
+    background: #fff; border-radius: 24px; padding: 28px 30px; box-shadow: 0 24px 50px rgba(0,0,0,.15);
+  }
+  .f5 .bitacora h4 { font-size: 20px; letter-spacing: 3px; text-transform: uppercase; color: #777; margin-bottom: 12px; }
+  .f5 .ev { padding: 13px 0; border-top: 1px solid #eee; font-size: 22px; line-height: 1.3; }
+  .f5 .ev b { display: block; font-size: 24px; }
+  .f5 .ev span { color: #777; font-size: 19px; }
+  .f5 .roles { position: absolute; right: 80px; bottom: 470px; display: flex; gap: 12px; }
+  .f5 .rol { background: var(--carbon); color: #fff; padding: 12px 22px; border-radius: 99px; font-size: 22px; font-weight: 600; }
+  .f5 .rol.on { background: var(--naranja); color: var(--carbon); }
+
+  /* ---------- F6: todo en uno ---------- */
+  .f6 h1 { font-size: 104px; }
+  .f6 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 28px; margin-top: 60px; }
+  .f6 .item {
+    display: flex; gap: 22px; align-items: center;
+    background: var(--carbon-2); border-radius: 22px; padding: 30px 26px;
+  }
+  .f6 .item svg { width: 54px; height: 54px; flex: none; }
+  .f6 .item b { display: block; font-size: 27px; }
+  .f6 .item span { color: #B9BBC4; font-size: 20px; line-height: 1.3; }
+</style>
+</head>
+<body>
+
+<!-- ============ 1. Funciona sin internet ============ -->
+<section class="flyer oscuro f1" id="f1">
+  <img class="logo" src="../logo/kit/foodpos-horizontal-oscuro.svg" alt="FoodPOS">
+  <h1 class="display">¿Se cayó<br>el internet?<br><em>Tú sigues<br>vendiendo.</em></h1>
+  <p class="sub">FoodPOS trabaja <b>100&nbsp;% en la red local</b> de tu restaurante. Sin nube, sin esperar a que regrese la señal.</p>
+
+  <svg class="wifi" viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round">
+    <path d="M10 40a56 56 0 0 1 80 0"/><path d="M24 55a36 36 0 0 1 52 0"/><path d="M38 70a16 16 0 0 1 24 0"/>
+    <circle cx="50" cy="84" r="4" fill="#fff"/><path d="M14 14 86 86" stroke="#E8833A"/>
+  </svg>
+
+  <div class="escena" style="height:440px">
+    <div class="ticket">
+      <div class="c b">MESA 4 · TERRAZA</div>
+      <div class="c">Caja 1 · 14:32</div>
+      <hr>
+      <div class="r"><span>2 Tacos al pastor</span><span>$90.00</span></div>
+      <div class="r"><span>1 Agua de horchata</span><span>$35.00</span></div>
+      <div class="r"><span>1 Quesadilla</span><span>$55.00</span></div>
+      <hr>
+      <div class="r b"><span>TOTAL</span><span>$180.00</span></div>
+      <div class="c" style="margin-top:8px">¡Gracias por su visita!</div>
+    </div>
+    <div class="estado">
+      <div class="lin"><i class="punto" style="background:var(--rojo)"></i>Internet: sin conexión</div>
+      <div class="lin"><i class="punto" style="background:var(--verde)"></i>Cajas: cobrando</div>
+      <div class="lin"><i class="punto" style="background:var(--verde)"></i>Cocina: recibiendo</div>
+      <div class="lin"><i class="punto" style="background:var(--verde)"></i>Tickets: imprimiendo</div>
+    </div>
+  </div>
+
+  <div class="cta">
+    <div class="accion display">Pide tu demo gratis</div>
+    <div class="contacto"><small>WhatsApp</small><span data-contacto="whatsapp"></span></div>
+  </div>
+</section>
+
+<!-- ============ 2. Multicaja ============ -->
+<section class="flyer naranja f2" id="f2">
+  <img class="logo" src="../logo/kit/foodpos-horizontal-black.svg" alt="FoodPOS">
+  <h1 class="display">Varias cajas.<br>Varios meseros.<br><em>Una sola cuenta.</em></h1>
+  <p class="sub">El mesero toma la orden desde <b>cualquier PC</b>, <b>cualquier caja</b> la cobra y cada caja hace <b>su propio corte</b>.</p>
+
+  <div class="red">
+    <svg class="lineas" viewBox="0 0 1080 520" fill="none" stroke="#1E1F24" stroke-width="5" stroke-dasharray="14 12">
+      <path d="M540 260 L215 90"/><path d="M540 260 L865 90"/><path d="M540 260 L215 430"/><path d="M540 260 L865 430"/>
+    </svg>
+    <div class="nodo" style="left:90px;top:0">
+      <svg class="ico" viewBox="0 0 64 64" fill="none" stroke="#E8833A" stroke-width="4" stroke-linejoin="round"><rect x="8" y="10" width="48" height="32" rx="4"/><path d="M24 52h16M32 42v10"/></svg>
+      <b>Caja 1</b><span>cobra y hace corte</span>
+    </div>
+    <div class="nodo" style="right:90px;top:0">
+      <svg class="ico" viewBox="0 0 64 64" fill="none" stroke="#E8833A" stroke-width="4" stroke-linejoin="round"><rect x="8" y="10" width="48" height="32" rx="4"/><path d="M24 52h16M32 42v10"/></svg>
+      <b>Caja 2</b><span>su propio turno</span>
+    </div>
+    <div class="nodo centro" style="left:390px;top:170px">
+      <img class="ico" src="../logo/kit/foodpos-simbolo.svg" alt="">
+      <b>PC servidor</b><span>una sola base de datos</span>
+    </div>
+    <div class="nodo" style="left:90px;top:340px">
+      <svg class="ico" viewBox="0 0 64 64" fill="none" stroke="#E8833A" stroke-width="4" stroke-linejoin="round"><rect x="18" y="6" width="28" height="52" rx="5"/><path d="M28 50h8"/></svg>
+      <b>Meseros</b><span>toman pedidos</span>
+    </div>
+    <div class="nodo" style="right:90px;top:340px">
+      <svg class="ico" viewBox="0 0 64 64" fill="none" stroke="#E8833A" stroke-width="4" stroke-linejoin="round"><rect x="12" y="14" width="40" height="26" rx="3"/><path d="M4 48h56l-4-8H8z"/></svg>
+      <b>Dueño</b><span>ve los reportes</span>
+    </div>
+  </div>
+
+  <div class="cta">
+    <div class="accion display">Crece sin cambiar de sistema</div>
+    <div class="contacto"><small>WhatsApp</small><span data-contacto="whatsapp"></span></div>
+  </div>
+</section>
+
+<!-- ============ 3. Corte de caja ============ -->
+<section class="flyer crema f3" id="f3">
+  <img class="logo" src="../logo/kit/foodpos-horizontal.svg" alt="FoodPOS">
+  <h1 class="display">Cierra la caja<br><em>sin sorpresas.</em></h1>
+  <p class="sub">Corte X cuando quieras y Corte Z al cerrar. <b>El cajero cuenta sin ver lo esperado</b> y el sistema le dice si falta o sobra.</p>
+
+  <div class="escena" style="height:640px">
+    <div class="pasos">
+      <div class="paso"><i>1</i><span>Abre la caja con su <b>fondo inicial</b></span></div>
+      <div class="paso"><i>2</i><span>Registra <b>entradas y retiros</b> con motivo</span></div>
+      <div class="paso"><i>3</i><span>Cuenta <b>billete por billete</b> al cerrar</span></div>
+      <div class="paso"><i>4</i><span>FoodPOS te muestra la <b>diferencia</b></span></div>
+    </div>
+    <div class="ticket">
+      <div class="c b">CORTE Z · CAJA 1</div>
+      <div class="c">Turno de la tarde</div>
+      <hr>
+      <div class="r"><span>Fondo inicial</span><span>$1,000.00</span></div>
+      <div class="r"><span>+ Ventas efectivo</span><span>$8,450.00</span></div>
+      <div class="r"><span>+ Entradas</span><span>$200.00</span></div>
+      <div class="r"><span>− Retiros</span><span>$150.00</span></div>
+      <hr>
+      <div class="r b"><span>Esperado</span><span>$9,500.00</span></div>
+      <div class="r b"><span>Contado</span><span>$9,490.00</span></div>
+      <div class="sello">FALTANTE $10.00</div>
+    </div>
+  </div>
+
+  <div class="cta">
+    <div class="accion display">Cada peso, en su lugar</div>
+    <div class="contacto"><small>WhatsApp</small><span data-contacto="whatsapp"></span></div>
+  </div>
+</section>
+
+<!-- ============ 4. Inventario y recetas ============ -->
+<section class="flyer oscuro f4" id="f4">
+  <img class="logo" src="../logo/kit/foodpos-horizontal-oscuro.svg" alt="FoodPOS">
+  <h1 class="display">Sabe cuánto<br>te cuesta<br><em>cada platillo.</em></h1>
+  <p class="sub">Cada venta <b>descuenta los insumos de la receta</b>. Compras con costo promedio, mermas y conteo físico en un solo lugar.</p>
+
+  <div class="escena" style="height:520px">
+    <div class="tarjeta receta">
+      <h3>Hamburguesa clásica</h3>
+      <div class="meta">Receta · se descuenta al vender</div>
+      <div class="fila"><span>Pan brioche</span><span>1 pza</span></div>
+      <div class="fila"><span>Carne de res</span><span>150 g</span></div>
+      <div class="fila"><span>Queso amarillo</span><span>2 reb</span></div>
+      <div class="fila"><span>Jitomate y lechuga</span><span>60 g</span></div>
+      <div class="total"><span>Costo del platillo</span><span>$42.80</span></div>
+    </div>
+    <div class="alerta">
+      <b>Se está acabando</b>
+      <p>Carne de res: quedan <strong>2.4 kg</strong></p>
+    </div>
+    <div class="chips">
+      <span class="chip">Proveedores</span><span class="chip">Compras</span>
+      <span class="chip">Mermas</span><span class="chip">Conteo físico</span>
+    </div>
+  </div>
+
+  <div class="cta">
+    <div class="accion display">Deja de perder mercancía</div>
+    <div class="contacto"><small>WhatsApp</small><span data-contacto="whatsapp"></span></div>
+  </div>
+</section>
+
+<!-- ============ 5. Seguridad ============ -->
+<section class="flyer crema f5" id="f5">
+  <img class="logo" src="../logo/kit/foodpos-horizontal.svg" alt="FoodPOS">
+  <h1 class="display">Nadie cancela<br>un platillo<br><em>sin tu PIN.</em></h1>
+  <p class="sub">Tres roles con permisos claros y una <b>bitácora</b> que guarda quién hizo qué, desde qué PC y a qué hora.</p>
+
+  <div class="escena" style="height:540px">
+    <div class="roles"><span class="rol">Mesero</span><span class="rol">Cajero</span><span class="rol on">Administrador</span></div>
+    <div class="pin">
+      <h3>Autorizar cancelación</h3>
+      <p>Mesa 7 · 1 Arrachera · ya en cocina</p>
+      <div class="puntos"><i></i><i></i><i></i><i class="v"></i></div>
+      <div class="teclas">
+        <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span>
+        <span>7</span><span>8</span><span>9</span><span>←</span><span>0</span><span style="background:var(--naranja);color:var(--carbon)">OK</span>
+      </div>
+    </div>
+    <div class="bitacora">
+      <h4>Bitácora</h4>
+      <div class="ev"><b>Cancelación autorizada</b><span>Admin · PC Caja 1 · 21:14</span></div>
+      <div class="ev"><b>Retiro de efectivo $500</b><span>Cajero Luis · PC Caja 2 · 20:40</span></div>
+      <div class="ev"><b>Descuento 10 % mesa 3</b><span>Cajera Ana · PC Caja 1 · 19:58</span></div>
+    </div>
+  </div>
+
+  <div class="cta">
+    <div class="accion display">Control total de tu negocio</div>
+    <div class="contacto"><small>WhatsApp</small><span data-contacto="whatsapp"></span></div>
+  </div>
+</section>
+
+<!-- ============ 6. Todo en uno ============ -->
+<section class="flyer oscuro f6" id="f6">
+  <img class="logo" src="../logo/kit/foodpos-horizontal-oscuro.svg" alt="FoodPOS">
+  <h1 class="display">Todo tu restaurante<br><em>en un solo sistema.</em></h1>
+
+  <div class="grid">
+    <div class="item">
+      <svg viewBox="0 0 54 54" fill="none" stroke="#E8833A" stroke-width="3.5" stroke-linejoin="round"><rect x="6" y="8" width="18" height="16" rx="3"/><rect x="30" y="8" width="18" height="16" rx="3"/><rect x="6" y="30" width="18" height="16" rx="3"/><rect x="30" y="30" width="18" height="16" rx="3" fill="#E8833A"/></svg>
+      <div><b>Salón de mesas</b><span>Zonas, para llevar y domicilio</span></div>
+    </div>
+    <div class="item">
+      <svg viewBox="0 0 54 54" fill="none" stroke="#E8833A" stroke-width="3.5" stroke-linejoin="round"><path d="M12 6h30v42l-5-4-5 4-5-4-5 4-5-4-5 4z"/><path d="M19 18h16M19 26h16M19 34h10"/></svg>
+      <div><b>Comandas a cocina</b><span>Extras y notas por platillo</span></div>
+    </div>
+    <div class="item">
+      <svg viewBox="0 0 54 54" fill="none" stroke="#E8833A" stroke-width="3.5" stroke-linejoin="round"><rect x="5" y="14" width="44" height="28" rx="4"/><path d="M5 22h44"/><circle cx="38" cy="33" r="3"/></svg>
+      <div><b>Cobro mixto</b><span>Efectivo, tarjeta, transferencia</span></div>
+    </div>
+    <div class="item">
+      <svg viewBox="0 0 54 54" fill="none" stroke="#E8833A" stroke-width="3.5" stroke-linejoin="round"><rect x="6" y="20" width="42" height="24" rx="3"/><path d="M14 20V8h26v12M14 34h26"/></svg>
+      <div><b>Tickets y cajón</b><span>Impresoras térmicas USB o red</span></div>
+    </div>
+    <div class="item">
+      <svg viewBox="0 0 54 54" fill="none" stroke="#E8833A" stroke-width="3.5" stroke-linejoin="round"><path d="M8 46h38M12 46V30M22 46V18M32 46V26M42 46V10"/></svg>
+      <div><b>Reportes a Excel</b><span>Por día, hora, mesero y producto</span></div>
+    </div>
+    <div class="item">
+      <svg viewBox="0 0 54 54" fill="none" stroke="#E8833A" stroke-width="3.5" stroke-linejoin="round"><path d="M8 18 27 8l19 10v22L27 50 8 40z"/><path d="M8 18l19 10 19-10M27 28v22"/></svg>
+      <div><b>Inventario y recetas</b><span>Alertas de "se está acabando"</span></div>
+    </div>
+    <div class="item">
+      <svg viewBox="0 0 54 54" fill="none" stroke="#E8833A" stroke-width="3.5" stroke-linejoin="round"><rect x="10" y="24" width="34" height="24" rx="4"/><path d="M17 24v-7a10 10 0 0 1 20 0v7"/><circle cx="27" cy="36" r="3"/></svg>
+      <div><b>PIN y roles</b><span>Bitácora de cada acción</span></div>
+    </div>
+    <div class="item">
+      <svg viewBox="0 0 54 54" fill="none" stroke="#E8833A" stroke-width="3.5" stroke-linejoin="round"><ellipse cx="27" cy="12" rx="17" ry="6"/><path d="M10 12v30c0 3.3 7.6 6 17 6s17-2.7 17-6V12M10 27c0 3.3 7.6 6 17 6s17-2.7 17-6"/></svg>
+      <div><b>Respaldos automáticos</b><span>Copia a USB u otra carpeta</span></div>
+    </div>
+  </div>
+
+  <p class="sub" style="margin-top:56px">Para Windows · funciona <b>sin internet</b> · <b>varias cajas</b> en red</p>
+
+  <div class="cta">
+    <div class="accion display">Agenda tu demostración</div>
+    <div class="contacto"><small>WhatsApp</small><span data-contacto="whatsapp"></span></div>
+    <div class="contacto"><small>Correo</small><span data-contacto="correo"></span></div>
+  </div>
+</section>
+
+<script>
+  // ---- Cambia aquí tus datos de contacto y vuelve a exportar ----
+  const CONTACTO = {
+    whatsapp: "+52 4434 777 314",
+    correo: "aretixsoftware@gmail.com"
+  };
+  
+  document.querySelectorAll("[data-contacto]").forEach(el => {
+    el.textContent = CONTACTO[el.dataset.contacto] || "";
+  });
+
+  // flyers.html#3 muestra solo el flyer 3 (lo usa el exportador)
+  const n = parseInt(location.hash.slice(1), 10);
+  if (n) {
+    document.body.classList.add("uno");
+    document.getElementById("f" + n)?.classList.add("activo");
+  }
+</script>
+</body>
+</html>
