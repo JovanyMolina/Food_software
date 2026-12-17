@@ -76,6 +76,8 @@ h2 { font-size: 18px; margin: 22px 0 8px; }
 #enCocina { margin-top: 16px; }
 #enCocina summary { cursor: pointer; padding: 10px 0; color: var(--gris); font-weight: 600; }
 #enCocina .renglon { background: transparent; }
+.acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.acciones button { padding: 0 8px; }
 .pie { position: sticky; bottom: 0; background: var(--claro); padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); margin-top: 16px; }
 .pie .error { margin: 0 0 8px; min-height: 0; }
 

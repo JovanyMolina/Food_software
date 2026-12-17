@@ -269,6 +269,10 @@ No se instala nada en el teléfono: se usa el navegador, dentro de la red del lo
 - Si la comanda no se puede imprimir, el pedido queda guardado y el teléfono avisa al mesero que vaya a cocina en persona.
 - La impresora de cocina se configura en la PC servidor: **Administración → Impresoras y ticket**.
 
+**Pedir la cuenta:** en la mesa, el mesero pulsa **Pedir la cuenta**. La cuenta sale en la impresora de tickets de la PC servidor y la mesa queda **por cobrar**: se pinta de verde en Ventas y arriba, en todas las PCs de caja, aparece el aviso «Mesa M1 pide la cuenta». Si después piden algo más, la mesa vuelve a ocupada. Desde la PC, **Imprimir cuenta** hace lo mismo.
+
+**Reimprimir comanda:** si en cocina se perdió el papel o se atoró la impresora, **Reimprimir comanda** (en el teléfono o en la PC) vuelve a imprimir lo ya enviado, marcado con «REIMPRESIÓN — Ya se había enviado» para que no lo preparen dos veces. Queda en la bitácora.
+
 Si se pierde un teléfono, selecciónalo y pulsa **Bloquear**: deja de funcionar de inmediato.
 
 **Si la página no abre en el teléfono:** en Windows, marca el Wi-Fi del local como red **privada** y permite FoodPOS en el Firewall para redes privadas. Dale IP fija a la PC para que la dirección no cambie.
@@ -414,7 +418,7 @@ docker exec -it postgres-db psql -U admin -d foot_software
 dotnet test
 ```
 
-- Son 114 pruebas: celulares, pedidos desde el celular, código QR, caja, ventas, cobro, cancelaciones, inventario, recetas, compras, proveedores, impresión, reportes, respaldos y concurrencia (por ejemplo, 12 ventas simultáneas que comparten un insumo).
+- Son 121 pruebas: celulares, pedidos, cuenta y reimpresión desde el celular, código QR, caja, ventas, cobro, cancelaciones, inventario, recetas, compras, proveedores, impresión, reportes, respaldos y concurrencia (por ejemplo, 12 ventas simultáneas que comparten un insumo).
 - Usan una base **aparte**, `foot_software_pruebas`, que se borra y se vuelve a crear en cada corrida. Por seguridad, solo borran bases cuyo nombre termine en `_pruebas`.
 - Toman usuario y contraseña de `src/FoodPOS.App/appsettings.Local.json`.
 - En Visual Studio: **Prueba → Explorador de pruebas → Ejecutar todo**.
@@ -532,7 +536,7 @@ erDiagram
 | 5 | Impresión ESC/POS: ticket, cuenta, comanda, cortes, cajón | ✅ |
 | 6 | Reportes, reimpresión de tickets y respaldos | ✅ |
 | 7 | Inventario avanzado: insumos, recetas, proveedores, compras, mermas, conteo | ✅ |
-| 8 | Celulares y tabletas para meseros (4 etapas) | Etapas 1 y 2 ✅ |
+| 8 | Celulares y tabletas para meseros (4 etapas) | Etapas 1, 2 y 3 ✅ |
 | 9 | Facturación electrónica CFDI 4.0 (la única parte que usará internet) | Planeado |
 
 El detalle de cada fase y el diseño de la facturación están en [docs/PLAN.md](docs/PLAN.md).

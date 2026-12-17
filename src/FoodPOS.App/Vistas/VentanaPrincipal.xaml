@@ -24,6 +24,9 @@
                         Style="{StaticResource BotonSecundario}" Click="CerrarSesion_Click"/>
                 <TextBlock x:Name="TxtTerminal" DockPanel.Dock="Right" Margin="0,0,16,0" FontSize="13"
                            Foreground="{StaticResource TextoSuave}" VerticalAlignment="Center"/>
+                <Button x:Name="InsigniaCuentas" DockPanel.Dock="Right" Margin="0,0,16,0" Height="34" Padding="12,0" VerticalAlignment="Center"
+                        Background="{StaticResource Exito}" Foreground="White" BorderThickness="0" FontSize="13" FontWeight="SemiBold"
+                        Cursor="Hand" Visibility="Collapsed" Click="Cuentas_Click" ToolTip="Abrir Ventas para cobrar"/>
                 <Border x:Name="InsigniaAlertas" DockPanel.Dock="Right" Background="{StaticResource Alerta}" CornerRadius="11"
                         Padding="10,3" Margin="0,0,16,0" VerticalAlignment="Center" Visibility="Collapsed">
                     <TextBlock x:Name="TxtContadorAlertas" Foreground="White" FontSize="13" FontWeight="SemiBold"/>

@@ -59,6 +59,7 @@ public partial class ServidorMovil
                 pedido = new
                 {
                     pedido.Folio, mesero = pedido.Mesero?.Nombre, pedido.Total,
+                    cuentaPedida = pedido.Mesa?.Estado == EstadoMesa.PorCobrar,
                     renglones = pedido.Detalles.Where(d => d.Estado != EstadoDetalle.Cancelado).Select(d => new
                     {
                         nombre = d.NombreProducto, d.Cantidad, d.Notas, estado = d.Estado.ToString(),
@@ -80,6 +81,48 @@ public partial class ServidorMovil
                 () => EnviarACocinaAsync(mesaId, renglones, usuario));
             return Results.Json(resultado);
         }));
+
+        RegistrarCuentaYReimpresion(web);
+    }
+
+    private void RegistrarCuentaYReimpresion(IEndpointRouteBuilder web)
+    {
+        // La mesa queda "por cobrar" (las PCs de caja ven el aviso) y la cuenta sale en la impresora de tickets de esta PC.
+        Accion(web, "POST", "/api/mesas/{id:int}/cuenta", contexto => ConSesionAsync(contexto, async usuario =>
+        {
+            var pedidoId = await PedidoDeLaMesaAsync(contexto);
+            await _pedidos.PedirCuentaAsync(pedidoId, usuario.Id, _terminalId);
+            string? aviso = null;
+            try
+            {
+                var impresa = _terminalId is int terminal && await _impresion.ImprimirCuentaAsync(pedidoId, terminal);
+                if (!impresa) aviso = "La PC servidor no tiene impresora de tickets: la cuenta no se imprimió. En caja ya ven que la mesa la pidió.";
+            }
+            catch (Exception error)
+            {
+                aviso = "La cuenta no se imprimió: " + ErroresBaseDatos.MensajeAmigable(error) + " En caja ya ven que la mesa la pidió.";
+            }
+            return Results.Json(new { aviso });
+        }));
+
+        // Vuelve a imprimir lo que ya está en cocina, marcado como reimpresión.
+        Accion(web, "POST", "/api/mesas/{id:int}/reimprimir", contexto => ConSesionAsync(contexto, async usuario =>
+        {
+            var pedidoId = await PedidoDeLaMesaAsync(contexto);
+            if (_terminalId is not int terminal) return Results.Json(new { aviso = "La PC servidor no tiene impresora de cocina configurada." });
+            var impresos = await _impresion.ReimprimirComandaAsync(pedidoId, terminal, usuario.Id);
+            return Results.Json(new
+            {
+                aviso = impresos == 0 ? "La PC servidor no tiene impresora de cocina, o nada de este pedido va a cocina." : null,
+            });
+        }));
+    }
+
+    private async Task<int> PedidoDeLaMesaAsync(HttpContext contexto)
+    {
+        var mesaId = int.Parse((string)contexto.Request.RouteValues["id"]!);
+        return await _pedidos.ObtenerPedidoAbiertoDeMesaAsync(mesaId)
+            ?? throw new InvalidOperationException("Esta mesa ya no tiene pedido abierto (quizá ya se cobró).");
     }
 
     /// <summary>Guarda, manda a cocina e imprime la comanda en la impresora de cocina de esta PC.</summary>

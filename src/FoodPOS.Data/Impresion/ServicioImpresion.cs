@@ -84,12 +84,33 @@ public class ServicioImpresion
     }
 
     /// <summary>
+    /// Vuelve a imprimir todo lo que ya está en cocina (por ejemplo, se perdió el papel o se atoró la impresora).
+    /// Sale marcada como reimpresión y queda en la bitácora.
+    /// </summary>
+    /// <returns>Cuántos renglones se imprimieron (0 si esta PC no tiene impresora de cocina).</returns>
+    public async Task<int> ReimprimirComandaAsync(int pedidoId, int terminalId, int usuarioId)
+    {
+        var pedido = await ObtenerAsync(pedidoId);
+        var enCocina = pedido.Detalles.Where(d => d.Estado == EstadoDetalle.Enviado).Select(d => d.Id).ToList();
+        if (enCocina.Count == 0) throw new InvalidOperationException("Todavía no se ha enviado nada a cocina.");
+
+        var impresos = await ImprimirComandaAsync(pedidoId, enCocina, terminalId, reimpresion: true);
+        if (impresos > 0)
+        {
+            await using var bd = await _fabrica.CreateDbContextAsync();
+            bd.Bitacoras.Add(new Bitacora { UsuarioId = usuarioId, TerminalId = terminalId, Accion = "ReimprimirComanda", Detalle = $"Pedido {pedido.Folio}" });
+            await bd.SaveChangesAsync();
+        }
+        return impresos;
+    }
+
+    /// <summary>
     /// Comanda de cocina con los renglones indicados. Omite los de categorías marcadas "no va a cocina".
     /// Con cancelacion=true imprime el aviso de que no se preparen.
     /// </summary>
     /// <returns>Cuántos renglones se imprimieron (0 si no hay impresora de cocina o nada va a cocina).</returns>
     public async Task<int> ImprimirComandaAsync(int pedidoId, IReadOnlyCollection<int> detalleIds, int terminalId,
-        bool cancelacion = false, string? motivo = null)
+        bool cancelacion = false, string? motivo = null, bool reimpresion = false)
     {
         if (detalleIds.Count == 0) return 0;
         var configuracion = await _configuracion.ObtenerImpresionAsync(terminalId);
@@ -108,7 +129,7 @@ public class ServicioImpresion
         }
         if (renglones.Count == 0) return 0;
 
-        var documento = Plantillas.Comanda(pedido, renglones, configuracion, cancelacion, motivo);
+        var documento = Plantillas.Comanda(pedido, renglones, configuracion, cancelacion, motivo, reimpresion);
         await EnviadorImpresion.EnviarAsync(configuracion.Cocina, documento, $"{(cancelacion ? "Cancelación" : "Comanda")} {pedido.Folio}");
         return renglones.Count;
     }

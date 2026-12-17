@@ -158,6 +158,7 @@ public class ServicioPedidos
         await using var transaccion = await bd.Database.BeginTransactionAsync();
         var pedido = await BloquearPedidoAbiertoAsync(bd, pedidoId);
         var detalle = await AgregarDentroAsync(bd, pedido, productoId, cantidad, idsModificadores, notas);
+        await ReabrirMesaSiPidioCuentaAsync(bd, pedido);
 
         await RecalcularTotalesAsync(bd, pedido);
         await bd.SaveChangesAsync();
@@ -187,18 +188,24 @@ public class ServicioPedidos
 
         await using var bd = await _fabrica.CreateDbContextAsync();
         await using var transaccion = await bd.Database.BeginTransactionAsync();
-        var mesa = await BloquearMesaAsync(bd, mesaId);
         var pedidoId = await bd.Pedidos.Where(p => p.MesaId == mesaId && p.Estado == EstadoPedido.Abierto)
             .Select(p => (int?)p.Id).FirstOrDefaultAsync();
 
+        // Mismo orden de bloqueo que el cobro (pedido y luego mesa): así nunca se traban entre sí.
         Pedido pedido;
         if (pedidoId is int existente)
         {
             pedido = await BloquearPedidoAbiertoAsync(bd, existente);
+            if (pedido.MesaId != mesaId)
+                throw new InvalidOperationException("Cambiaron este pedido de mesa en otra PC. Vuelve a abrir las mesas.");
+            await ReabrirMesaSiPidioCuentaAsync(bd, pedido);
         }
         else
         {
+            var mesa = await BloquearMesaAsync(bd, mesaId);
             if (!mesa.Activo) throw new InvalidOperationException($"La mesa {mesa.Nombre} está desactivada.");
+            if (await bd.Pedidos.AnyAsync(p => p.MesaId == mesaId && p.Estado == EstadoPedido.Abierto))
+                throw new InvalidOperationException($"Acaban de abrir la mesa {mesa.Nombre} en otra PC. Vuelve a pulsar Enviar.");
             mesa.Estado = EstadoMesa.Ocupada;
             pedido = new Pedido { Tipo = TipoPedido.Mesa, MesaId = mesaId, MeseroId = usuarioId, TerminalId = terminalId };
             bd.Pedidos.Add(pedido);
@@ -390,6 +397,35 @@ public class ServicioPedidos
 
     // ===================== Mesas =====================
 
+    /// <summary>
+    /// La mesa pidió la cuenta: queda "por cobrar" y las PCs de caja reciben el aviso.
+    /// Si después piden algo más, vuelve a "ocupada".
+    /// </summary>
+    public async Task PedirCuentaAsync(int pedidoId, int usuarioId, int? terminalId = null)
+    {
+        await using var bd = await _fabrica.CreateDbContextAsync();
+        await using var transaccion = await bd.Database.BeginTransactionAsync();
+        var pedido = await BloquearPedidoAbiertoAsync(bd, pedidoId);
+        if (!pedido.Detalles.Any(d => d.Estado != EstadoDetalle.Cancelado))
+            throw new InvalidOperationException("El pedido no tiene productos.");
+        if (pedido.MesaId is not int mesaId) return; // para llevar y domicilio no tienen mesa que marcar
+
+        var mesa = await BloquearMesaAsync(bd, mesaId);
+        if (mesa.Estado == EstadoMesa.PorCobrar) return;
+        mesa.Estado = EstadoMesa.PorCobrar;
+        bd.Bitacoras.Add(new Bitacora { UsuarioId = usuarioId, TerminalId = terminalId, Accion = "PedirCuenta", Detalle = $"Mesa {mesa.Nombre}, pedido {pedido.Folio}" });
+        await bd.SaveChangesAsync();
+        await transaccion.CommitAsync();
+    }
+
+    /// <summary>Mesas que pidieron la cuenta, de la más antigua a la más reciente.</summary>
+    public async Task<List<string>> ObtenerMesasPorCobrarAsync()
+    {
+        await using var bd = await _fabrica.CreateDbContextAsync();
+        return await bd.Mesas.AsNoTracking().Where(m => m.Estado == EstadoMesa.PorCobrar && m.Activo)
+            .OrderBy(m => m.Nombre).Select(m => m.Nombre).ToListAsync();
+    }
+
     /// <summary>Pasa el pedido a otra mesa libre (los clientes se cambiaron de lugar).</summary>
     public async Task CambiarMesaAsync(int pedidoId, int nuevaMesaId)
     {
@@ -410,8 +446,8 @@ public class ServicioPedidos
         if (await bd.Pedidos.AnyAsync(p => p.MesaId == nuevaMesaId && p.Estado == EstadoPedido.Abierto))
             throw new InvalidOperationException($"La mesa {nueva.Nombre} ya está ocupada.");
 
+        nueva.Estado = mesas[pedido.MesaId.Value].Estado; // si ya pidieron la cuenta, se conserva
         mesas[pedido.MesaId.Value].Estado = EstadoMesa.Libre;
-        nueva.Estado = EstadoMesa.Ocupada;
         pedido.MesaId = nuevaMesaId;
         await bd.SaveChangesAsync();
         await transaccion.CommitAsync();
@@ -551,6 +587,13 @@ public class ServicioPedidos
     {
         var esAdministrador = await bd.Usuarios.AnyAsync(u => u.Id == autorizoId && u.Activo && u.Rol == RolUsuario.Administrador);
         if (!esAdministrador) throw new InvalidOperationException("Solo un administrador puede autorizar la cancelación.");
+    }
+
+    private static async Task ReabrirMesaSiPidioCuentaAsync(ContextoPos bd, Pedido pedido)
+    {
+        if (pedido.MesaId is not int mesaId) return;
+        var mesa = await BloquearMesaAsync(bd, mesaId);
+        if (mesa.Estado == EstadoMesa.PorCobrar) mesa.Estado = EstadoMesa.Ocupada;
     }
 
     private static async Task LiberarMesaAsync(ContextoPos bd, Pedido pedido)

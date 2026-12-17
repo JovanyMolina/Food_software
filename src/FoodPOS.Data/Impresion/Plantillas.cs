@@ -117,11 +117,13 @@ public static class Plantillas
     /// Lo que se manda a cocina: letra grande, sin precios. Con cancelacion=true avisa que NO se prepare.
     /// </summary>
     public static DocumentoTicket Comanda(Pedido pedido, IEnumerable<PedidoDetalle> renglones, ConfiguracionImpresion configuracion,
-        bool cancelacion = false, string? motivo = null)
+        bool cancelacion = false, string? motivo = null, bool reimpresion = false)
     {
         var doc = new DocumentoTicket(configuracion.AnchoCocina, configuracion.QuitarAcentos);
         doc.Alinear(Alineacion.Centro).Tamano(dobleAncho: true, dobleAlto: true).Negrita(true);
         doc.Texto(cancelacion ? "** CANCELAR **" : "COMANDA").Texto(Destino(pedido)).Normal();
+        // Para que en cocina no lo preparen dos veces.
+        if (reimpresion) doc.Alinear(Alineacion.Centro).Negrita(true).Texto("** REIMPRESIÓN **").Texto("Ya se había enviado").Normal();
         doc.Columnas($"Folio {pedido.Folio}", DateTime.Now.ToString("HH:mm"));
         if (pedido.Mesero is not null) doc.Texto($"Mesero: {pedido.Mesero.Nombre}");
         if (pedido.NombreCliente is not null) doc.Texto($"Cliente: {pedido.NombreCliente}");

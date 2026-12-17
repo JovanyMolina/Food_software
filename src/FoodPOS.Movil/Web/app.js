@@ -4,7 +4,7 @@ const pantallas = ['Cargando', 'Permiso', 'Espera', 'Bloqueado', 'Pin', 'Mesas',
 const deTrabajo = ['Mesas', 'Pedido', 'Menu'];
 const dinero = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
 let actual = 'Cargando', pin = '', ocupado = false;
-let usuario = null, menu = [], mesa = null, categoria = null;
+let usuario = null, menu = [], mesa = null, categoria = null, pedidoActual = null;
 
 // Crea un elemento con texto seguro (nunca se usa innerHTML con datos).
 function el(etiqueta, propiedades = {}, ...hijos) {
@@ -191,6 +191,8 @@ async function abrirPedido(m) {
   ver('tituloMesa').textContent = 'Mesa ' + m.nombre;
   ver('datosPedido').textContent = '';
   ver('enCocina').hidden = true;
+  ver('accionesPedido').hidden = true;
+  pedidoActual = null;
   pintarCarrito();
   mostrar('Pedido');
   try {
@@ -202,13 +204,17 @@ async function abrirPedido(m) {
 }
 
 function pintarEnCocina(pedido) {
+  pedidoActual = pedido;
   const enCocina = ver('enCocina');
+  ver('accionesPedido').hidden = !pedido || !pedido.renglones.some(r => r.estado === 'Enviado');
   if (!pedido || pedido.renglones.length === 0) {
     ver('datosPedido').textContent = pedido ? `Folio ${pedido.folio} · sin productos` : 'Mesa libre: se abre al enviar.';
     enCocina.hidden = true;
     return;
   }
-  ver('datosPedido').textContent = `Folio ${pedido.folio} · Atiende ${pedido.mesero} · Total ${dinero.format(pedido.total)}`;
+  ver('datosPedido').textContent = `Folio ${pedido.folio} · Atiende ${pedido.mesero} · Total ${dinero.format(pedido.total)}` +
+    (pedido.cuentaPedida ? ' · Ya pidió la cuenta' : '');
+  ver('pedirCuenta').textContent = pedido.cuentaPedida ? 'Imprimir la cuenta otra vez' : 'Pedir la cuenta';
   const pendientes = pedido.renglones.filter(r => r.estado === 'Pendiente').length;
   enCocina.querySelector('summary').textContent = `Ya en el pedido: ${pedido.renglones.length} productos` +
     (pendientes ? ` (${pendientes} capturados en la PC se enviarán también)` : '');
@@ -258,13 +264,9 @@ async function enviar() {
     });
     const piezas = carrito.renglones.reduce((suma, r) => suma + r.cantidad, 0);
     localStorage.removeItem('foodpos_mesa_' + mesa.id);
-    ver('tituloResultado').textContent = resultado.aviso ? 'Guardado, pero revisa' : 'Enviado a cocina';
-    ver('textoResultado').textContent = `Mesa ${mesa.nombre}, folio ${resultado.folio}: ${piezas} ` +
-      (piezas === 1 ? 'producto.' : 'productos.');
-    ver('avisoResultado').textContent = resultado.aviso ?? '';
-    ver('avisoResultado').hidden = !resultado.aviso;
-    ver('hojaResultado').showModal();
-    ver('hojaResultado').addEventListener('close', () => abrirMesas().catch(() => {}), { once: true });
+    mostrarResultado(resultado.aviso ? 'Guardado' : 'Enviado a cocina',
+      `Mesa ${mesa.nombre}, folio ${resultado.folio}: ${piezas} ` + (piezas === 1 ? 'producto.' : 'productos.'),
+      resultado.aviso, () => abrirMesas().catch(() => {}));
   } catch (problema) {
     error.textContent = problema.sinRed
       ? 'Sin conexión: no se sabe si llegó a cocina. Cuando vuelva la señal pulsa Enviar otra vez; no se repetirá.'
@@ -274,6 +276,47 @@ async function enviar() {
     if (actual === 'Pedido') pintarCarrito();
   }
 }
+
+// ===================== Cuenta y reimpresión =====================
+
+function mostrarResultado(titulo, texto, aviso, alCerrar) {
+  ver('tituloResultado').textContent = aviso ? titulo + ', pero revisa' : titulo;
+  ver('textoResultado').textContent = texto;
+  ver('avisoResultado').textContent = aviso ?? '';
+  ver('avisoResultado').hidden = !aviso;
+  ver('hojaResultado').showModal();
+  if (alCerrar) ver('hojaResultado').addEventListener('close', alCerrar, { once: true });
+}
+
+async function accionDePedido(boton, ruta, alTerminar) {
+  if (ocupado) return;
+  const error = document.querySelector('#pantallaPedido .error');
+  ocupado = true;
+  boton.disabled = true;
+  error.textContent = '';
+  try {
+    alTerminar(await pedirConSesion(ruta, {}));
+  } catch (problema) {
+    error.textContent = problema.message;
+  } finally {
+    ocupado = false;
+    boton.disabled = false;
+  }
+}
+
+ver('pedirCuenta').onclick = () => {
+  const sinEnviar = leerCarrito(mesa.id).renglones.reduce((suma, r) => suma + r.cantidad, 0);
+  if (sinEnviar && !confirm(`Tienes ${sinEnviar} productos sin enviar a cocina y no saldrán en la cuenta. ¿Pedir la cuenta de todos modos?`)) return;
+  accionDePedido(ver('pedirCuenta'), `/api/mesas/${mesa.id}/cuenta`, resultado =>
+    mostrarResultado('Cuenta pedida', `Mesa ${mesa.nombre}: la cuenta sale en la impresora de la caja y ahí ven que la mesa quiere pagar.`,
+      resultado.aviso, () => abrirMesas().catch(() => {})));
+};
+
+ver('reimprimir').onclick = () => {
+  if (!confirm('Se vuelve a imprimir en cocina todo lo que ya se envió de esta mesa, marcado como REIMPRESIÓN. ¿Continuar?')) return;
+  accionDePedido(ver('reimprimir'), `/api/mesas/${mesa.id}/reimprimir`, resultado =>
+    mostrarResultado('Comanda reimpresa', `Mesa ${mesa.nombre}, folio ${pedidoActual?.folio ?? ''}.`, resultado.aviso));
+};
 
 // ===================== Menú =====================
 

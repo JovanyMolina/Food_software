@@ -168,6 +168,7 @@ public partial class VistaPedido : UserControl
             _ => $"Para llevar · #{pedido.Folio}",
         };
         var detalle = new List<string> { $"Atiende: {pedido.Mesero?.Nombre}" };
+        if (pedido.Mesa?.Estado == EstadoMesa.PorCobrar) detalle.Add("Pidió la cuenta");
         if (pedido.NombreCliente is not null) detalle.Add($"Cliente: {pedido.NombreCliente}");
         if (pedido.Telefono is not null) detalle.Add($"Tel. {pedido.Telefono}");
         if (pedido.Direccion is not null) detalle.Add(pedido.Direccion);
@@ -375,11 +376,24 @@ public partial class VistaPedido : UserControl
 
     private async void Cuenta_Click(object boton, RoutedEventArgs evento) => await EjecutarAsync(async () =>
     {
+        await _pedidos.PedirCuentaAsync(_pedidoId, Sesion.Usuario!.Id, Sesion.Terminal.Id); // la mesa queda "por cobrar"
         var impresa = false;
         var problema = await IntentarImprimirAsync(async () => impresa = await _impresion.ImprimirCuentaAsync(_pedidoId, Sesion.Terminal.Id));
         if (problema is not null) Avisos.Error(TxtMensaje, problema);
         else if (!impresa) Avisos.Error(TxtMensaje, "Esta PC no tiene impresora de tickets. Configúrala en Administración → Impresoras y ticket.");
         else Avisos.Exito(TxtMensaje, "Cuenta impresa.");
+    });
+
+    private async void ReimprimirComanda_Click(object boton, RoutedEventArgs evento) => await EjecutarAsync(async () =>
+    {
+        var respuesta = MessageBox.Show("Se vuelve a imprimir en cocina todo lo que ya se envió, marcado como REIMPRESIÓN. ¿Continuar?",
+            "Reimprimir comanda", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (respuesta != MessageBoxResult.Yes) return;
+        var impresos = 0;
+        var problema = await IntentarImprimirAsync(async () => impresos = await _impresion.ReimprimirComandaAsync(_pedidoId, Sesion.Terminal.Id, Sesion.Usuario!.Id));
+        if (problema is not null) Avisos.Error(TxtMensaje, problema);
+        else if (impresos == 0) Avisos.Error(TxtMensaje, "Esta PC no tiene impresora de cocina, o nada de este pedido va a cocina. Revisa Administración → Impresoras y ticket.");
+        else Avisos.Exito(TxtMensaje, "Comanda reimpresa.");
     });
 
     /// <summary>Imprime sin detener la venta: si la impresora falla, devuelve el mensaje en lugar de lanzar el error.</summary>

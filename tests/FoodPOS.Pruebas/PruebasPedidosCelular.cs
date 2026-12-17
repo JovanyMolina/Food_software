@@ -31,7 +31,11 @@ public class PruebasPedidosCelular : IAsyncLifetime
     {
         var terminal = await new ServicioTerminales(_base.Fabrica).RegistrarAsync(BaseDatosPruebas.Unico("Servidor"));
         await _base.Configuracion.GuardarImpresionAsync(terminal.Id,
-            new ConfiguracionImpresion { Cocina = new DestinoImpresora(TipoImpresora.Archivo, _carpetaCocina) }, null);
+            new ConfiguracionImpresion
+            {
+                Cocina = new DestinoImpresora(TipoImpresora.Archivo, _carpetaCocina),
+                Ticket = new DestinoImpresora(TipoImpresora.Archivo, Path.Combine(_carpetaCocina, "tickets")),
+            }, null);
         _servidor = await EncenderAsync(terminal.Id);
         _celular = await CelularConSesionAsync(_servidor);
     }
@@ -120,7 +124,7 @@ public class PruebasPedidosCelular : IAsyncLifetime
         Assert.Equal(EstadoMesa.Ocupada, (await _base.Mesas.ObtenerMesasAsync()).Single(m => m.Id == mesa.Id).Estado);
         Assert.Equal(8, (await _base.LeerProductoAsync(refresco.Id)).Existencia); // se descontó al mandar a cocina
 
-        var comanda = Assert.Single(Directory.GetFiles(_carpetaCocina));
+        var comanda = Assert.Single(Directory.GetFiles(_carpetaCocina, $"*Comanda {pedido.Folio}*"));
         Assert.Contains("sin cebolla", await File.ReadAllTextAsync(comanda));
 
         // El celular ve lo que ya está en cocina.
@@ -221,5 +225,138 @@ public class PruebasPedidosCelular : IAsyncLifetime
         var menu = await _celular.GetFromJsonAsync<JsonElement>("/api/menu");
         Assert.Contains(menu.EnumerateArray().SelectMany(c => c.GetProperty("productos").EnumerateArray()),
             p => p.GetProperty("id").GetInt32() == producto.Id && p.GetProperty("precio").GetDecimal() == 25);
+    }
+
+    // ===================== Etapa 3: cuenta y reimpresión =====================
+
+    private async Task<Mesa> MesaConPedidoAsync()
+    {
+        var mesa = await CrearMesaAsync();
+        var taco = await _base.CrearProductoAsync(false);
+        (await EnviarAsync(_celular, mesa.Id, Clave(), new { productoId = taco.Id, cantidad = 2, notas = "bien dorado" })).EnsureSuccessStatusCode();
+        return mesa;
+    }
+
+    private async Task<EstadoMesa> EstadoDeAsync(int mesaId) =>
+        (await _base.Mesas.ObtenerMesasAsync()).Single(m => m.Id == mesaId).Estado;
+
+    [Fact]
+    public async Task Pedir_la_cuenta_imprime_la_cuenta_y_avisa_a_la_caja()
+    {
+        var mesa = await MesaConPedidoAsync();
+        var respuesta = await _celular.PostAsJsonAsync($"/api/mesas/{mesa.Id}/cuenta", new { });
+        respuesta.EnsureSuccessStatusCode();
+        Assert.Equal(JsonValueKind.Null, (await respuesta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("aviso").ValueKind);
+
+        Assert.Equal(EstadoMesa.PorCobrar, await EstadoDeAsync(mesa.Id));
+        Assert.Contains(mesa.Nombre, await _base.Pedidos.ObtenerMesasPorCobrarAsync());
+        var folio = (await PedidoDeMesaAsync(mesa.Id))!.Folio;
+        Assert.Single(Directory.GetFiles(Path.Combine(_carpetaCocina, "tickets"), $"*Cuenta {folio}*"));
+        var visto = await _celular.GetFromJsonAsync<JsonElement>($"/api/mesas/{mesa.Id}/pedido");
+        Assert.True(visto.GetProperty("pedido").GetProperty("cuentaPedida").GetBoolean());
+    }
+
+    [Fact]
+    public async Task Si_piden_algo_mas_despues_de_la_cuenta_la_mesa_vuelve_a_ocupada()
+    {
+        var mesa = await MesaConPedidoAsync();
+        (await _celular.PostAsJsonAsync($"/api/mesas/{mesa.Id}/cuenta", new { })).EnsureSuccessStatusCode();
+        var postre = await _base.CrearProductoAsync(false);
+        (await EnviarAsync(_celular, mesa.Id, Clave(), new { productoId = postre.Id, cantidad = 1 })).EnsureSuccessStatusCode();
+        Assert.Equal(EstadoMesa.Ocupada, await EstadoDeAsync(mesa.Id));
+
+        // Igual desde la PC.
+        var pedidoId = (await PedidoDeMesaAsync(mesa.Id))!.Id;
+        var mesero = await _base.ObtenerMeseroCompartidoAsync();
+        await _base.Pedidos.PedirCuentaAsync(pedidoId, mesero.Id);
+        await _base.Pedidos.AgregarProductoAsync(pedidoId, postre.Id, 1);
+        Assert.Equal(EstadoMesa.Ocupada, await EstadoDeAsync(mesa.Id));
+    }
+
+    [Fact]
+    public async Task Al_cambiar_de_mesa_se_conserva_que_pidieron_la_cuenta()
+    {
+        var mesa = await MesaConPedidoAsync();
+        var otra = await CrearMesaAsync();
+        var pedidoId = (await PedidoDeMesaAsync(mesa.Id))!.Id;
+        await _base.Pedidos.PedirCuentaAsync(pedidoId, (await _base.ObtenerMeseroCompartidoAsync()).Id);
+        await _base.Pedidos.CambiarMesaAsync(pedidoId, otra.Id);
+        Assert.Equal(EstadoMesa.Libre, await EstadoDeAsync(mesa.Id));
+        Assert.Equal(EstadoMesa.PorCobrar, await EstadoDeAsync(otra.Id));
+    }
+
+    [Fact]
+    public async Task Reimprimir_la_comanda_sale_marcada_y_queda_en_la_bitacora()
+    {
+        var mesa = await MesaConPedidoAsync();
+        var folio = (await PedidoDeMesaAsync(mesa.Id))!.Folio;
+        var respuesta = await _celular.PostAsJsonAsync($"/api/mesas/{mesa.Id}/reimprimir", new { });
+        respuesta.EnsureSuccessStatusCode();
+
+        var comandas = Directory.GetFiles(_carpetaCocina, $"*Comanda {folio}*");
+        Assert.Equal(2, comandas.Length);
+        var textos = await Task.WhenAll(comandas.Select(c => File.ReadAllTextAsync(c)));
+        var reimpresa = Assert.Single(textos, x => x.Contains("REIMPRESIÓN"));
+        Assert.Contains("bien dorado", reimpresa);
+
+        await using var bd = await _base.Fabrica.CreateDbContextAsync();
+        Assert.True(await bd.Bitacoras.AnyAsync(b => b.Accion == "ReimprimirComanda" && b.Detalle == $"Pedido {folio}"));
+    }
+
+    [Fact]
+    public async Task No_se_reimprime_ni_se_pide_cuenta_de_una_mesa_sin_pedido()
+    {
+        var mesa = await CrearMesaAsync();
+        foreach (var accion in new[] { "cuenta", "reimprimir" })
+        {
+            var respuesta = await _celular.PostAsJsonAsync($"/api/mesas/{mesa.Id}/{accion}", new { });
+            Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+            Assert.Contains("no tiene pedido abierto", (await respuesta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("mensaje").GetString());
+        }
+        Assert.Equal(EstadoMesa.Libre, await EstadoDeAsync(mesa.Id));
+    }
+
+    [Fact]
+    public async Task No_hay_comanda_que_reimprimir_si_nada_se_ha_enviado()
+    {
+        var mesa = await CrearMesaAsync();
+        var mesero = await _base.ObtenerMeseroCompartidoAsync();
+        var pedido = await _base.Pedidos.AbrirPedidoAsync(new DatosPedidoNuevo(TipoPedido.Mesa, mesa.Id), mesero.Id);
+        await _base.Pedidos.AgregarProductoAsync(pedido.Id, (await _base.CrearProductoAsync(false)).Id, 1);
+        var respuesta = await _celular.PostAsJsonAsync($"/api/mesas/{mesa.Id}/reimprimir", new { });
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+    }
+
+    [Fact]
+    public async Task Enviar_desde_el_celular_y_cobrar_en_la_PC_a_la_vez_no_se_traban()
+    {
+        var cajero = await _base.ObtenerCajeroCompartidoAsync();
+        var cajaNueva = await _base.Caja.GuardarCajaAsync(0, BaseDatosPruebas.Unico("Caja"), null, true, null);
+        var caja = (await _base.Caja.AbrirSesionAsync(cajaNueva.Id, 0, cajero.Id)).Id;
+        var taco = await _base.CrearProductoAsync(false);
+
+        for (var i = 0; i < 5; i++)
+        {
+            // Cada vuelta: una mesa con pedido, y a la vez el cobro en la PC y otro envío del celular.
+            var otraMesa = await MesaConPedidoAsync();
+            var otro = (await PedidoDeMesaAsync(otraMesa.Id))!;
+            var cobro = _base.Pedidos.CobrarAsync(otro.Id, caja, 0, 0, new[] { new PagoCapturado(FormaPago.Efectivo, 1000) }, cajero.Id);
+            var envio = EnviarAsync(_celular, otraMesa.Id, Clave(), new { productoId = taco.Id, cantidad = 1 });
+            var resultados = await Task.WhenAll(Capturar(cobro), Capturar(envio));
+            Assert.DoesNotContain(resultados, r => r is not null && r.Contains("deadlock", StringComparison.OrdinalIgnoreCase));
+        }
+    }
+
+    private static async Task<string?> Capturar(Task tarea)
+    {
+        try
+        {
+            await tarea;
+            return tarea is Task<HttpResponseMessage> http ? await (await http).Content.ReadAsStringAsync() : null;
+        }
+        catch (Exception error)
+        {
+            return error.GetBaseException().Message;
+        }
     }
 }

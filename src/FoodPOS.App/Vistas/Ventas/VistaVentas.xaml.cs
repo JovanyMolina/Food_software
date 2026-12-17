@@ -83,9 +83,16 @@ public partial class VistaVentas : UserControl
             contenido.Children.Add(new TextBlock { Text = $"{pedido.Mesero} · {Tiempo(pedido.FechaApertura)}", FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis });
             if (pedido.PorEnviar > 0)
                 contenido.Children.Add(new TextBlock { Text = $"● {pedido.PorEnviar} sin enviar", FontSize = 12, FontWeight = FontWeights.SemiBold });
+            if (mesa.Estado == EstadoMesa.PorCobrar)
+                contenido.Children.Add(new TextBlock { Text = "● Pide la cuenta", FontSize = 12, FontWeight = FontWeights.SemiBold });
         }
 
         var boton = Mosaico(contenido, ocupado: pedido is not null);
+        if (pedido is not null && mesa.Estado == EstadoMesa.PorCobrar)
+        {
+            boton.Background = (Brush)FindResource("Exito");
+            boton.BorderBrush = (Brush)FindResource("Exito");
+        }
         boton.Name = "Mesa_" + mesa.Id;
         AutomatizacionNombre(boton, $"Mesa {mesa.Nombre}");
         boton.Click += async (_, _) =>

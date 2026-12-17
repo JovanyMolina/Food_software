@@ -54,7 +54,7 @@ conectadas a un servidor **PostgreSQL** dentro del mismo local.
 | 5 | Impresión ESC/POS: ticket, cuenta, comanda a cocina (y aviso de cancelación), cortes, apertura del cajón; impresoras de Windows, de red o archivo de prueba, configurables por PC | ✅ Hecho |
 | 6 | Reportes de ventas por rango (productos, categorías, día, hora, pago, mesero) con exportación a Excel; búsqueda y reimpresión de tickets; respaldos con `pg_dump` (manual y automático, copia a USB) | ✅ Hecho |
 | 7 | Inventario avanzado: insumos con costo promedio, recetas por producto (se descuentan al vender), compras a proveedores, mermas y conteo físico con diferencias | ✅ Hecho |
-| 8 | **Celulares y tabletas** para que los meseros tomen pedidos (ver abajo) | Etapas 1 y 2 hechas |
+| 8 | **Celulares y tabletas** para que los meseros tomen pedidos (ver abajo) | Etapas 1, 2 y 3 hechas |
 | 9 | **Facturación electrónica CFDI 4.0** (ver abajo) | Planeado, para más adelante |
 
 ## Fase 8: Celulares y tabletas
@@ -67,8 +67,8 @@ El cobro, los cortes y las cancelaciones de lo ya enviado se quedan en las PCs.
 |---|---|---|
 | 1 | Servidor web local, QR para el personal, autorización de cada equipo y entrada con PIN | ✅ Hecho |
 | 2 | Mesas, menú, pedido y envío a cocina con impresión de la comanda | ✅ Hecho |
-| 3 | Pedir la cuenta, avisos y reimpresión de comanda | Siguiente |
-| 4 | Zona Wi-Fi de la PC cuando no hay router, avisos de red y firewall, pruebas con teléfonos reales | Planeado |
+| 3 | Pedir la cuenta, avisos y reimpresión de comanda | ✅ Hecho |
+| 4 | Zona Wi-Fi de la PC cuando no hay router, avisos de red y firewall, pruebas con teléfonos reales | Siguiente |
 
 **Decisiones de la etapa 1**
 - El servidor web (`src/FoodPOS.Movil`) corre **dentro de FoodPOS** en la PC elegida; si se cierra el programa, los teléfonos se quedan sin servicio.
@@ -85,6 +85,15 @@ El cobro, los cortes y las cancelaciones de lo ya enviado se quedan en las PCs.
 - La comanda se imprime con la impresora de cocina de la PC que atiende a los celulares. Si falla o no hay impresora,
   el pedido queda guardado y el teléfono avisa al mesero.
 - Solo pedidos en mesa. Para llevar, domicilio, cobro y cancelaciones siguen en las PCs.
+
+**Decisiones de la etapa 3**
+- «Pedir la cuenta» usa el estado de mesa `PorCobrar` (ya existía): `ServicioPedidos.PedirCuentaAsync` lo marca y deja
+  registro en la bitácora. Agregar o enviar productos regresa la mesa a `Ocupada`; cambiar de mesa conserva el estado.
+- El aviso para caja se consulta cada 10 segundos en la barra de arriba (no lo ven los meseros) y la mesa se pinta de verde.
+- Al tomar pedido desde el celular se bloquea primero el pedido y luego la mesa, el mismo orden que el cobro, para que
+  un envío y un cobro simultáneos no se traben.
+- «Reimprimir comanda» (`ServicioImpresion.ReimprimirComandaAsync`) imprime todo lo enviado y no cancelado, con
+  encabezado de reimpresión. No cambia el pedido.
 
 - Para desarrollo, `"Movil": { "SoloEstaPc": true }` en `appsettings.Local.json` hace que solo responda a esta PC.
 

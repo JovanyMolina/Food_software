@@ -13,7 +13,8 @@ namespace FoodPOS.App.Vistas;
 public partial class VentanaPrincipal : Window
 {
     private readonly ServicioInventario _inventario = App.Servicios.GetRequiredService<ServicioInventario>();
-    private readonly DispatcherTimer _temporizadorAlertas = new() { Interval = TimeSpan.FromSeconds(20) };
+    private readonly ServicioPedidos _pedidos = App.Servicios.GetRequiredService<ServicioPedidos>();
+    private readonly DispatcherTimer _temporizadorAlertas = new() { Interval = TimeSpan.FromSeconds(10) };
     private bool _cerrandoSesion;
 
     /// <summary>Otras pantallas (por ejemplo, Productos) la llaman para refrescar las alertas al momento.</summary>
@@ -97,6 +98,34 @@ public partial class VentanaPrincipal : Window
         {
             // Si se cae la red un momento, se reintenta en el siguiente ciclo.
         }
+        await CargarCuentasAsync();
+    }
+
+    /// <summary>Aviso para quien cobra: mesas que pidieron la cuenta (desde un celular o desde otra PC).</summary>
+    private async Task CargarCuentasAsync()
+    {
+        if (Sesion.Usuario?.Rol == RolUsuario.Mesero) return;
+        try
+        {
+            var mesas = await _pedidos.ObtenerMesasPorCobrarAsync();
+            InsigniaCuentas.Visibility = mesas.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+            InsigniaCuentas.Content = mesas.Count switch
+            {
+                1 => $"Mesa {mesas[0]} pide la cuenta",
+                <= 3 => $"Piden la cuenta: {string.Join(", ", mesas)}",
+                _ => $"{mesas.Count} mesas piden la cuenta",
+            };
+        }
+        catch
+        {
+            // Igual que las alertas: se reintenta en el siguiente ciclo.
+        }
+    }
+
+    private void Cuentas_Click(object boton, RoutedEventArgs evento)
+    {
+        if (MenuVentas.IsChecked == true) MostrarPantalla(MenuVentas);
+        else MenuVentas.IsChecked = true;
     }
 
     private async void AlertaVista_Click(object boton, RoutedEventArgs evento)
