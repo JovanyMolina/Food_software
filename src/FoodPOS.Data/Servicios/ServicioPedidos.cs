@@ -8,6 +8,12 @@ namespace FoodPOS.Data.Servicios;
 public record DatosPedidoNuevo(TipoPedido Tipo, int? MesaId, string? NombreCliente = null, string? Telefono = null, string? Direccion = null);
 
 /// <summary>Lo que el cajero captura en la ventana de cobro. En efectivo, Recibido puede ser mayor (se da cambio).</summary>
+/// <summary>Un producto que el mesero capturó en el celular.</summary>
+public record RenglonNuevo(int ProductoId, decimal Cantidad, IReadOnlyCollection<int>? ModificadorIds = null, string? Notas = null);
+
+/// <summary>Resultado de mandar a cocina desde el celular.</summary>
+public record ResultadoEnvio(int PedidoId, int Folio, List<int> DetallesEnviados);
+
 public record PagoCapturado(FormaPago FormaPago, decimal Recibido, string? Referencia = null);
 
 /// <param name="EfectivoRecibido">Efectivo que entregó el cliente (antes de dar cambio), para el ticket.</param>
@@ -151,7 +157,67 @@ public class ServicioPedidos
         await using var bd = await _fabrica.CreateDbContextAsync();
         await using var transaccion = await bd.Database.BeginTransactionAsync();
         var pedido = await BloquearPedidoAbiertoAsync(bd, pedidoId);
+        var detalle = await AgregarDentroAsync(bd, pedido, productoId, cantidad, idsModificadores, notas);
 
+        await RecalcularTotalesAsync(bd, pedido);
+        await bd.SaveChangesAsync();
+        await transaccion.CommitAsync();
+        return detalle;
+    }
+
+    /// <summary>
+    /// Lo que hace el botón "Enviar a cocina" del celular, en una sola transacción:
+    /// abre el pedido de la mesa si no tiene, agrega los productos y envía todo lo pendiente.
+    /// Si algo falla, no se guarda nada (ni mesa ocupada ni productos sueltos).
+    /// </summary>
+    public async Task<ResultadoEnvio> TomarPedidoDeMesaAsync(int mesaId, IReadOnlyList<RenglonNuevo> renglones, int usuarioId, int? terminalId)
+    {
+        if (renglones.Count == 0) throw new InvalidOperationException("Agrega al menos un producto.");
+        if (renglones.Count > 100) throw new InvalidOperationException("Son demasiados productos en un solo envío.");
+        var limpios = renglones.Select(r =>
+        {
+            if (r.Cantidad <= 0) throw new InvalidOperationException("La cantidad debe ser mayor a cero.");
+            if (r.Cantidad > 999) throw new InvalidOperationException("La cantidad es demasiado grande.");
+            return r with
+            {
+                Notas = Limpiar(r.Notas, 200, "nota"),
+                ModificadorIds = (r.ModificadorIds ?? Array.Empty<int>()).Distinct().OrderBy(id => id).ToList(),
+            };
+        }).ToList();
+
+        await using var bd = await _fabrica.CreateDbContextAsync();
+        await using var transaccion = await bd.Database.BeginTransactionAsync();
+        var mesa = await BloquearMesaAsync(bd, mesaId);
+        var pedidoId = await bd.Pedidos.Where(p => p.MesaId == mesaId && p.Estado == EstadoPedido.Abierto)
+            .Select(p => (int?)p.Id).FirstOrDefaultAsync();
+
+        Pedido pedido;
+        if (pedidoId is int existente)
+        {
+            pedido = await BloquearPedidoAbiertoAsync(bd, existente);
+        }
+        else
+        {
+            if (!mesa.Activo) throw new InvalidOperationException($"La mesa {mesa.Nombre} está desactivada.");
+            mesa.Estado = EstadoMesa.Ocupada;
+            pedido = new Pedido { Tipo = TipoPedido.Mesa, MesaId = mesaId, MeseroId = usuarioId, TerminalId = terminalId };
+            bd.Pedidos.Add(pedido);
+            await bd.SaveChangesAsync(); // para tener el folio antes de mover inventario
+        }
+
+        foreach (var renglon in limpios)
+            await AgregarDentroAsync(bd, pedido, renglon.ProductoId, renglon.Cantidad, renglon.ModificadorIds!, renglon.Notas);
+        await RecalcularTotalesAsync(bd, pedido);
+        await bd.SaveChangesAsync(); // los renglones nuevos necesitan su id
+        var enviados = await EnviarPendientesAsync(bd, pedido, usuarioId);
+        await bd.SaveChangesAsync();
+        await transaccion.CommitAsync();
+        return new ResultadoEnvio(pedido.Id, pedido.Folio, enviados.Select(d => d.Id).ToList());
+    }
+
+    private static async Task<PedidoDetalle> AgregarDentroAsync(ContextoPos bd, Pedido pedido, int productoId, decimal cantidad,
+        IReadOnlyCollection<int> idsModificadores, string? notas)
+    {
         var producto = await bd.Productos.AsNoTracking().Include(p => p.Modificadores)
             .FirstOrDefaultAsync(p => p.Id == productoId)
             ?? throw new InvalidOperationException("El producto no existe.");
@@ -190,10 +256,6 @@ public class ServicioPedidos
             };
             pedido.Detalles.Add(detalle);
         }
-
-        await RecalcularTotalesAsync(bd, pedido);
-        await bd.SaveChangesAsync();
-        await transaccion.CommitAsync();
         return detalle;
     }
 

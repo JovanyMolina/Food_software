@@ -2,6 +2,7 @@ using System.Net;
 using System.Reflection;
 using System.Text.Json;
 using FoodPOS.Data;
+using FoodPOS.Data.Impresion;
 using FoodPOS.Data.Servicios;
 using FoodPOS.Domain;
 using FoodPOS.Domain.Entidades;
@@ -20,7 +21,7 @@ namespace FoodPOS.Movil;
 /// Servidor web para los celulares y tabletas del personal. Corre dentro de FoodPOS en la PC servidor
 /// y solo atiende a equipos de la red local.
 /// </summary>
-public class ServidorMovil
+public partial class ServidorMovil
 {
     private const string CookieEquipo = "foodpos_equipo";
     private const string CookieSesion = "foodpos_sesion";
@@ -28,15 +29,25 @@ public class ServidorMovil
     private readonly ServicioDispositivos _dispositivos;
     private readonly ServicioConfiguracion _configuracion;
     private readonly SesionesMoviles _sesiones;
+    private readonly ServicioMesas _mesas;
+    private readonly ServicioPedidos _pedidos;
+    private readonly ServicioCatalogo _catalogo;
+    private readonly ServicioImpresion _impresion;
+    private readonly EnviosRecientes _envios = new();
     private readonly SemaphoreSlim _turno = new(1, 1);
     private WebApplication? _web;
     private int? _terminalId;
 
-    public ServidorMovil(ServicioDispositivos dispositivos, ServicioConfiguracion configuracion, SesionesMoviles sesiones)
+    public ServidorMovil(ServicioDispositivos dispositivos, ServicioConfiguracion configuracion, SesionesMoviles sesiones,
+        ServicioMesas mesas, ServicioPedidos pedidos, ServicioCatalogo catalogo, ServicioImpresion impresion)
     {
         _dispositivos = dispositivos;
         _configuracion = configuracion;
         _sesiones = sesiones;
+        _mesas = mesas;
+        _pedidos = pedidos;
+        _catalogo = catalogo;
+        _impresion = impresion;
     }
 
     public bool Encendido => _web is not null;
@@ -201,6 +212,8 @@ public class ServidorMovil
             contexto.Response.Cookies.Delete(CookieSesion);
             return Task.FromResult(Results.Json(new { listo = true }));
         });
+
+        RegistrarPedidos(web);
     }
 
     private async Task<object> ArmarEstadoAsync(HttpContext contexto)

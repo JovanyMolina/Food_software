@@ -21,8 +21,11 @@ public class PruebasCelulares : IAsyncLifetime
     {
         _base = baseDatos;
         _dispositivos = new ServicioDispositivos(_base.Fabrica, _base.Autenticacion);
-        _servidor = new ServidorMovil(_dispositivos, _base.Configuracion, new SesionesMoviles(_base.Fabrica));
+        _servidor = NuevoServidor();
     }
+
+    private ServidorMovil NuevoServidor() => new(_dispositivos, _base.Configuracion, new SesionesMoviles(_base.Fabrica),
+        _base.Mesas, _base.Pedidos, _base.Catalogo, _base.Impresion);
 
     public Task InitializeAsync() => _servidor.EncenderAsync(0, null, soloEstaPc: true); // 0 = cualquier puerto libre
     public Task DisposeAsync() => _servidor.ApagarAsync();
@@ -154,7 +157,7 @@ public class PruebasCelulares : IAsyncLifetime
     [Fact]
     public async Task Avisa_si_el_puerto_ya_esta_ocupado()
     {
-        var otro = new ServidorMovil(_dispositivos, _base.Configuracion, new SesionesMoviles(_base.Fabrica));
+        var otro = NuevoServidor();
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() => otro.EncenderAsync(_servidor.Puerto, null, soloEstaPc: true));
         Assert.Contains("ya lo usa otro programa", error.Message);
         Assert.False(otro.Encendido);

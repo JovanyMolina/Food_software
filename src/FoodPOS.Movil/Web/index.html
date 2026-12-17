@@ -51,13 +51,78 @@
       <div id="teclado"></div>
     </section>
 
-    <section id="pantallaInicio" hidden>
-      <h1 id="saludo"></h1>
-      <p id="rol"></p>
-      <p>Este equipo ya está conectado. Las mesas y los pedidos se agregan en la siguiente etapa.</p>
-      <button id="salir" class="claro">Cerrar sesión</button>
+    <section id="pantallaMesas" hidden>
+      <div class="barra">
+        <div>
+          <h1>Mesas</h1>
+          <p id="quien"></p>
+        </div>
+        <button id="salir" type="button" class="enlace">Cerrar sesión</button>
+      </div>
+      <div id="listaMesas"></div>
+    </section>
+
+    <section id="pantallaPedido" hidden>
+      <div class="barra">
+        <button id="volverMesas" type="button" class="enlace">‹ Mesas</button>
+      </div>
+      <h1 id="tituloMesa"></h1>
+      <p id="datosPedido"></p>
+      <h2>Por enviar</h2>
+      <div id="carrito"></div>
+      <button id="agregar" type="button" class="claro">Agregar productos</button>
+      <details id="enCocina" hidden>
+        <summary></summary>
+        <div></div>
+      </details>
+      <div class="pie">
+        <p class="error" role="alert"></p>
+        <button id="enviar" type="button" class="principal">Enviar a cocina</button>
+      </div>
+    </section>
+
+    <section id="pantallaMenu" hidden>
+      <div class="barra">
+        <button id="volverPedido" type="button" class="enlace">‹ Ver pedido</button>
+        <span id="cuentaMenu"></span>
+      </div>
+      <input id="buscar" type="search" placeholder="Buscar producto" autocomplete="off" aria-label="Buscar producto">
+      <nav id="categorias" aria-label="Categorías"></nav>
+      <div id="productos"></div>
     </section>
   </main>
+
+  <dialog id="hojaProducto" aria-labelledby="nombreProducto">
+    <form method="dialog" id="formaProducto">
+      <h2 id="nombreProducto"></h2>
+      <p id="precioProducto"></p>
+      <div class="cantidad">
+        <button type="button" id="menos" aria-label="Uno menos">−</button>
+        <output id="numero" aria-live="polite">1</output>
+        <button type="button" id="mas" aria-label="Uno más">+</button>
+      </div>
+      <fieldset id="extras">
+        <legend>Extras</legend>
+        <div></div>
+      </fieldset>
+      <label for="nota">Nota para cocina</label>
+      <input id="nota" maxlength="200" autocomplete="off" placeholder="Sin cebolla, bien dorado…">
+      <button id="guardarProducto" class="principal" value="guardar">Agregar</button>
+      <button id="quitarProducto" type="button" class="claro peligro">Quitar del pedido</button>
+      <button type="button" class="enlace cerrar" id="cerrarProducto">Cancelar</button>
+    </form>
+  </dialog>
+
+  <dialog id="hojaResultado" aria-labelledby="tituloResultado">
+    <form method="dialog">
+      <h2 id="tituloResultado"></h2>
+      <p id="textoResultado"></p>
+      <p id="avisoResultado" class="aviso" hidden></p>
+      <button class="principal">Entendido</button>
+    </form>
+  </dialog>
+
+  <p id="burbuja" role="status" hidden></p>
   <noscript>Activa JavaScript en el navegador para usar FoodPOS.</noscript>
   <script src="/app.js"></script>
 </body>

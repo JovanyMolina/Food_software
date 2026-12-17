@@ -1,7 +1,17 @@
 'use strict';
 const ver = id => document.getElementById(id);
-const pantallas = ['Cargando', 'Permiso', 'Espera', 'Bloqueado', 'Pin', 'Inicio'];
+const pantallas = ['Cargando', 'Permiso', 'Espera', 'Bloqueado', 'Pin', 'Mesas', 'Pedido', 'Menu'];
+const deTrabajo = ['Mesas', 'Pedido', 'Menu'];
+const dinero = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
 let actual = 'Cargando', pin = '', ocupado = false;
+let usuario = null, menu = [], mesa = null, categoria = null;
+
+// Crea un elemento con texto seguro (nunca se usa innerHTML con datos).
+function el(etiqueta, propiedades = {}, ...hijos) {
+  const elemento = Object.assign(document.createElement(etiqueta), propiedades);
+  elemento.append(...hijos.filter(h => h !== null && h !== undefined && h !== false));
+  return elemento;
+}
 
 async function pedir(ruta, datos) {
   let respuesta;
@@ -13,12 +23,28 @@ async function pedir(ruta, datos) {
     });
   } catch {
     ver('sinConexion').hidden = false;
-    throw new Error('No se pudo conectar con la PC servidor.');
+    const error = new Error('No se pudo conectar con la PC servidor. Revisa el Wi-Fi.');
+    error.sinRed = true;
+    throw error;
   }
   ver('sinConexion').hidden = true;
   const cuerpo = await respuesta.json().catch(() => ({}));
-  if (!respuesta.ok) throw new Error(cuerpo.mensaje || 'No se pudo completar. Inténtalo de nuevo.');
+  if (!respuesta.ok) {
+    const error = new Error(cuerpo.mensaje || 'No se pudo completar. Inténtalo de nuevo.');
+    error.estado = respuesta.status;
+    throw error;
+  }
   return cuerpo;
+}
+
+// Para las pantallas de trabajo: si la sesión terminó, regresa al PIN (el pedido en captura no se pierde).
+async function pedirConSesion(ruta, datos) {
+  try {
+    return await pedir(ruta, datos);
+  } catch (error) {
+    if (error.estado === 401) actualizar().catch(() => {});
+    throw error;
+  }
 }
 
 function mostrar(nombre) {
@@ -27,11 +53,14 @@ function mostrar(nombre) {
   pantallas.forEach(p => { ver('pantalla' + p).hidden = p !== nombre; });
   document.querySelectorAll('.error').forEach(e => { e.textContent = ''; });
   escribirPin('');
+  window.scrollTo(0, 0);
 }
 
 async function actualizar() {
-  const { negocio, equipo, usuario } = await pedir('/api/estado');
-  ver('negocio').textContent = negocio;
+  const estado = await pedir('/api/estado');
+  ver('negocio').textContent = estado.negocio;
+  const { equipo } = estado;
+  usuario = estado.usuario;
   if (!equipo) return mostrar('Permiso');
   if (equipo.estado === 'Pendiente') {
     ver('codigo').textContent = equipo.codigo;
@@ -40,20 +69,16 @@ async function actualizar() {
   }
   if (equipo.estado === 'Bloqueado') return mostrar('Bloqueado');
   if (!usuario) return mostrar('Pin');
-  ver('saludo').textContent = 'Hola, ' + usuario.nombre;
-  ver('rol').textContent = usuario.rol + ' en ' + equipo.nombre;
-  mostrar('Inicio');
+  ver('quien').textContent = usuario.nombre + ' · ' + equipo.nombre;
+  if (!deTrabajo.includes(actual)) await abrirMesas();
 }
 
-// ----- PIN -----
+// ===================== PIN =====================
 
 function escribirPin(valor) {
   pin = valor;
-  ver('puntos').replaceChildren(...Array.from({ length: Math.max(4, pin.length) }, (_, i) => {
-    const punto = document.createElement('i');
-    punto.className = i < pin.length ? 'lleno' : '';
-    return punto;
-  }));
+  ver('puntos').replaceChildren(...Array.from({ length: Math.max(4, pin.length) }, (_, i) =>
+    el('i', { className: i < pin.length ? 'lleno' : '' })));
   ver('puntos').setAttribute('aria-label', pin.length + ' dígitos');
   ver('entrar').disabled = ocupado || pin.length < 4;
 }
@@ -66,6 +91,7 @@ async function entrar() {
   error.textContent = '';
   try {
     await pedir('/api/entrar', { pin });
+    ocupado = false;
     await actualizar();
   } catch (problema) {
     error.textContent = problema.message;
@@ -83,9 +109,7 @@ function tocar(tecla) {
 }
 
 for (const tecla of ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'Borrar', '0', 'Entrar']) {
-  const boton = document.createElement('button');
-  boton.type = 'button';
-  boton.textContent = tecla;
+  const boton = el('button', { type: 'button', textContent: tecla });
   if (tecla === 'Entrar') {
     boton.id = 'entrar';
     boton.className = 'principal';
@@ -104,7 +128,275 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') entrar();
 });
 
-// ----- Permiso y salida -----
+// ===================== Mesas =====================
+
+async function abrirMesas() {
+  mesa = null;
+  mostrar('Mesas');
+  await cargarMesas();
+}
+
+async function cargarMesas() {
+  const mesas = await pedirConSesion('/api/mesas');
+  const lista = ver('listaMesas');
+  if (mesas.length === 0) {
+    lista.replaceChildren(el('p', { className: 'vacio', textContent: 'No hay mesas. Créalas en la PC: Administración → Mesas.' }));
+    return;
+  }
+  const zonas = new Map();
+  for (const m of mesas) {
+    if (!zonas.has(m.zona)) zonas.set(m.zona, []);
+    zonas.get(m.zona).push(m);
+  }
+  // Igual que en la PC: las mesas sin zona van al final.
+  lista.replaceChildren(...[...zonas].sort(([a], [b]) => (a === '') - (b === '')).flatMap(([zona, deLaZona]) => [
+    zonas.size > 1 ? el('h2', { className: 'zona', textContent: zona || 'Sin zona' }) : null,
+    el('div', { className: 'mesas' }, ...deLaZona.map(m => {
+      const enCaptura = leerCarrito(m.id).renglones.reduce((suma, r) => suma + r.cantidad, 0);
+      const detalle = m.estado === 'Libre'
+        ? (enCaptura ? `${enCaptura} sin enviar` : 'Libre')
+        : `${m.mesero ?? ''} · ${dinero.format(m.total ?? 0)}${m.estado === 'PorCobrar' ? ' · por cobrar' : ''}`;
+      const boton = el('button', { type: 'button', className: 'mesa ' + m.estado },
+        el('b', { textContent: m.nombre }), el('small', { textContent: detalle }));
+      boton.setAttribute('aria-label', `Mesa ${m.nombre}, ${detalle}`);
+      boton.onclick = () => abrirPedido(m);
+      return boton;
+    })),
+  ].filter(Boolean)));
+}
+
+// ===================== Pedido (lo que se captura vive en el teléfono hasta enviarlo) =====================
+
+const nuevaClave = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+
+function leerCarrito(mesaId) {
+  try {
+    const guardado = JSON.parse(localStorage.getItem('foodpos_mesa_' + mesaId));
+    if (guardado && Array.isArray(guardado.renglones)) return guardado;
+  } catch { /* dañado: se empieza de nuevo */ }
+  return { clave: nuevaClave(), renglones: [] };
+}
+
+// Cada cambio genera una clave nueva: así un reintento del MISMO envío no duplica la comanda.
+function guardarCarrito(carrito, cambio = true) {
+  if (cambio) carrito.clave = nuevaClave();
+  if (carrito.renglones.length === 0) localStorage.removeItem('foodpos_mesa_' + mesa.id);
+  else localStorage.setItem('foodpos_mesa_' + mesa.id, JSON.stringify(carrito));
+}
+
+const importe = r => r.cantidad * (r.precio + r.extras.reduce((suma, x) => suma + x.precio, 0));
+
+async function abrirPedido(m) {
+  mesa = m;
+  ver('tituloMesa').textContent = 'Mesa ' + m.nombre;
+  ver('datosPedido').textContent = '';
+  ver('enCocina').hidden = true;
+  pintarCarrito();
+  mostrar('Pedido');
+  try {
+    const [{ pedido }] = await Promise.all([pedirConSesion(`/api/mesas/${m.id}/pedido`), cargarMenu()]);
+    pintarEnCocina(pedido);
+  } catch (error) {
+    document.querySelector('#pantallaPedido .error').textContent = error.message;
+  }
+}
+
+function pintarEnCocina(pedido) {
+  const enCocina = ver('enCocina');
+  if (!pedido || pedido.renglones.length === 0) {
+    ver('datosPedido').textContent = pedido ? `Folio ${pedido.folio} · sin productos` : 'Mesa libre: se abre al enviar.';
+    enCocina.hidden = true;
+    return;
+  }
+  ver('datosPedido').textContent = `Folio ${pedido.folio} · Atiende ${pedido.mesero} · Total ${dinero.format(pedido.total)}`;
+  const pendientes = pedido.renglones.filter(r => r.estado === 'Pendiente').length;
+  enCocina.querySelector('summary').textContent = `Ya en el pedido: ${pedido.renglones.length} productos` +
+    (pendientes ? ` (${pendientes} capturados en la PC se enviarán también)` : '');
+  enCocina.querySelector('div').replaceChildren(...pedido.renglones.map(r => el('div', { className: 'renglon' },
+    el('span', { className: 'que' },
+      el('b', { textContent: `${r.cantidad} × ${r.nombre}` }),
+      r.extras.length ? el('small', { textContent: r.extras.join(', ') }) : null,
+      r.notas ? el('small', { textContent: 'Nota: ' + r.notas }) : null,
+      r.estado === 'Pendiente' ? el('small', { textContent: 'Aún no va a cocina' }) : null),
+    el('span', { className: 'cuanto', textContent: dinero.format(r.importe) }))));
+  enCocina.hidden = false;
+}
+
+function pintarCarrito() {
+  const carrito = leerCarrito(mesa.id);
+  const total = carrito.renglones.reduce((suma, r) => suma + importe(r), 0);
+  const piezas = carrito.renglones.reduce((suma, r) => suma + r.cantidad, 0);
+  ver('carrito').replaceChildren(...(carrito.renglones.length === 0
+    ? [el('p', { className: 'vacio', textContent: 'Nada todavía. Agrega lo que pidió la mesa.' })]
+    : carrito.renglones.map((r, indice) => {
+        const boton = el('button', { type: 'button', className: 'renglon' },
+          el('span', { className: 'que' },
+            el('b', { textContent: `${r.cantidad} × ${r.nombre}` }),
+            r.extras.length ? el('small', { textContent: r.extras.map(x => x.nombre).join(', ') }) : null,
+            r.notas ? el('small', { textContent: 'Nota: ' + r.notas }) : null),
+          el('span', { className: 'cuanto', textContent: dinero.format(importe(r)) }));
+        boton.onclick = () => abrirProducto(null, indice);
+        return boton;
+      })));
+  ver('enviar').textContent = piezas ? `Enviar a cocina · ${piezas} · ${dinero.format(total)}` : 'Enviar a cocina';
+  ver('enviar').disabled = piezas === 0;
+  ver('cuentaMenu').textContent = piezas ? `${piezas} por enviar` : '';
+}
+
+async function enviar() {
+  const carrito = leerCarrito(mesa.id);
+  if (carrito.renglones.length === 0 || ocupado) return;
+  const error = document.querySelector('#pantallaPedido .error');
+  ocupado = true;
+  ver('enviar').disabled = true;
+  ver('enviar').textContent = 'Enviando…';
+  error.textContent = '';
+  try {
+    const resultado = await pedirConSesion(`/api/mesas/${mesa.id}/enviar`, {
+      clave: carrito.clave,
+      renglones: carrito.renglones.map(r => ({ productoId: r.productoId, cantidad: r.cantidad, extras: r.extras.map(x => x.id), notas: r.notas })),
+    });
+    const piezas = carrito.renglones.reduce((suma, r) => suma + r.cantidad, 0);
+    localStorage.removeItem('foodpos_mesa_' + mesa.id);
+    ver('tituloResultado').textContent = resultado.aviso ? 'Guardado, pero revisa' : 'Enviado a cocina';
+    ver('textoResultado').textContent = `Mesa ${mesa.nombre}, folio ${resultado.folio}: ${piezas} ` +
+      (piezas === 1 ? 'producto.' : 'productos.');
+    ver('avisoResultado').textContent = resultado.aviso ?? '';
+    ver('avisoResultado').hidden = !resultado.aviso;
+    ver('hojaResultado').showModal();
+    ver('hojaResultado').addEventListener('close', () => abrirMesas().catch(() => {}), { once: true });
+  } catch (problema) {
+    error.textContent = problema.sinRed
+      ? 'Sin conexión: no se sabe si llegó a cocina. Cuando vuelva la señal pulsa Enviar otra vez; no se repetirá.'
+      : problema.message;
+  } finally {
+    ocupado = false;
+    if (actual === 'Pedido') pintarCarrito();
+  }
+}
+
+// ===================== Menú =====================
+
+async function cargarMenu() {
+  menu = await pedirConSesion('/api/menu');
+  if (!menu.some(c => c.nombre === categoria)) categoria = menu[0]?.nombre ?? null;
+}
+
+function abrirMenu() {
+  ver('buscar').value = '';
+  mostrar('Menu');
+  pintarMenu();
+}
+
+function pintarMenu() {
+  const busqueda = ver('buscar').value.trim().toLowerCase();
+  const sinAcentos = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  ver('categorias').hidden = busqueda !== '';
+  ver('categorias').replaceChildren(...menu.map(c => {
+    const boton = el('button', { type: 'button', textContent: c.nombre });
+    boton.setAttribute('aria-pressed', String(c.nombre === categoria));
+    boton.onclick = () => { categoria = c.nombre; pintarMenu(); };
+    return boton;
+  }));
+  const productos = busqueda
+    ? menu.flatMap(c => c.productos).filter(p => sinAcentos(p.nombre).includes(sinAcentos(busqueda)))
+    : (menu.find(c => c.nombre === categoria)?.productos ?? []);
+  const carrito = leerCarrito(mesa.id);
+  ver('productos').replaceChildren(...(productos.length === 0
+    ? [el('p', { className: 'vacio', textContent: menu.length ? 'No hay productos con ese nombre.' : 'El menú está vacío. Captura productos en la PC.' })]
+    : productos.map(p => {
+        const llevo = carrito.renglones.filter(r => r.productoId === p.id).reduce((s, r) => s + r.cantidad, 0);
+        const boton = el('button', { type: 'button', className: 'renglon' },
+          el('span', { className: 'que' },
+            el('b', { textContent: p.nombre }),
+            el('small', { textContent: dinero.format(p.precio) + (p.extras.length ? ' · con extras' : '') }),
+            p.agotado ? el('small', { className: 'agotado', textContent: 'Sin existencia en inventario' }) : null),
+          llevo ? el('span', { className: 'insignia', textContent: String(llevo) }) : null);
+        // Sin extras: un toque agrega uno. Con extras: se abre la ficha para elegirlos.
+        boton.onclick = () => (p.extras.length ? abrirProducto(p) : agregarRapido(p));
+        return boton;
+      })));
+}
+
+function agregarRapido(producto) {
+  const carrito = leerCarrito(mesa.id);
+  const igual = carrito.renglones.find(r => r.productoId === producto.id && r.extras.length === 0 && !r.notas);
+  if (igual) igual.cantidad = Math.min(999, igual.cantidad + 1);
+  else carrito.renglones.push({ productoId: producto.id, nombre: producto.nombre, precio: producto.precio, cantidad: 1, extras: [], notas: '' });
+  guardarCarrito(carrito);
+  pintarCarrito();
+  pintarMenu();
+  burbuja('+1 ' + producto.nombre);
+}
+
+let temporizadorBurbuja;
+function burbuja(texto) {
+  ver('burbuja').textContent = texto;
+  ver('burbuja').hidden = false;
+  clearTimeout(temporizadorBurbuja);
+  temporizadorBurbuja = setTimeout(() => { ver('burbuja').hidden = true; }, 1400);
+}
+
+// ===================== Ficha de producto (nuevo o editar uno ya capturado) =====================
+
+let ficha = null;
+
+function abrirProducto(producto, indice = null) {
+  const carrito = leerCarrito(mesa.id);
+  const renglon = indice === null ? null : carrito.renglones[indice];
+  if (renglon) producto = menu.flatMap(c => c.productos).find(p => p.id === renglon.productoId)
+    ?? { id: renglon.productoId, nombre: renglon.nombre, precio: renglon.precio, extras: renglon.extras };
+  ficha = { producto, indice, cantidad: renglon?.cantidad ?? 1 };
+
+  ver('nombreProducto').textContent = producto.nombre;
+  ver('precioProducto').textContent = dinero.format(producto.precio);
+  ver('numero').textContent = ficha.cantidad;
+  ver('nota').value = renglon?.notas ?? '';
+  const elegidos = new Set((renglon?.extras ?? []).map(x => x.id));
+  ver('extras').hidden = producto.extras.length === 0;
+  ver('extras').querySelector('div').replaceChildren(...producto.extras.map(x =>
+    el('label', { className: 'extra' },
+      el('input', { type: 'checkbox', value: String(x.id), checked: elegidos.has(x.id) }),
+      el('span', { textContent: x.nombre }),
+      el('span', { className: 'cuanto', textContent: x.precio ? '+' + dinero.format(x.precio) : '' }))));
+  ver('guardarProducto').textContent = renglon ? 'Guardar cambios' : 'Agregar al pedido';
+  ver('quitarProducto').hidden = !renglon;
+  ver('hojaProducto').showModal();
+}
+
+function cambiarCantidad(diferencia) {
+  ficha.cantidad = Math.min(999, Math.max(1, ficha.cantidad + diferencia));
+  ver('numero').textContent = ficha.cantidad;
+}
+
+ver('menos').onclick = () => cambiarCantidad(-1);
+ver('mas').onclick = () => cambiarCantidad(1);
+ver('cerrarProducto').onclick = () => ver('hojaProducto').close();
+
+ver('formaProducto').onsubmit = () => {
+  const carrito = leerCarrito(mesa.id);
+  const marcados = [...ver('extras').querySelectorAll('input:checked')].map(c => Number(c.value));
+  const renglon = {
+    productoId: ficha.producto.id, nombre: ficha.producto.nombre, precio: ficha.producto.precio, cantidad: ficha.cantidad,
+    extras: ficha.producto.extras.filter(x => marcados.includes(x.id)).map(x => ({ id: x.id, nombre: x.nombre, precio: x.precio })),
+    notas: ver('nota').value.trim(),
+  };
+  if (ficha.indice === null) carrito.renglones.push(renglon);
+  else carrito.renglones[ficha.indice] = renglon;
+  guardarCarrito(carrito);
+  pintarCarrito();
+  if (actual === 'Menu') { pintarMenu(); burbuja(`+${renglon.cantidad} ${renglon.nombre}`); }
+};
+
+ver('quitarProducto').onclick = () => {
+  const carrito = leerCarrito(mesa.id);
+  carrito.renglones.splice(ficha.indice, 1);
+  guardarCarrito(carrito);
+  ver('hojaProducto').close();
+  pintarCarrito();
+};
+
+// ===================== Botones generales =====================
 
 ver('formaPermiso').onsubmit = async e => {
   e.preventDefault();
@@ -127,13 +419,23 @@ ver('salir').onclick = async () => {
     await actualizar();
   } catch { /* el aviso de conexión ya se mostró arriba */ }
 };
+ver('volverMesas').onclick = () => abrirMesas().catch(() => {});
+ver('agregar').onclick = abrirMenu;
+ver('volverPedido').onclick = () => { mostrar('Pedido'); pintarCarrito(); };
+ver('enviar').onclick = enviar;
+ver('buscar').oninput = pintarMenu;
 
 // Revisa el estado seguido: avanza sola al autorizar el equipo y se cierra sola al bloquearlo.
+// En la lista de mesas también refresca quién ocupa cada una.
 async function ciclo() {
-  if (!document.hidden && !ocupado) {
-    try { await actualizar(); } catch { /* se reintenta en la siguiente vuelta */ }
+  const hojaAbierta = ver('hojaProducto').open || ver('hojaResultado').open;
+  if (!document.hidden && !ocupado && !hojaAbierta) {
+    try {
+      await actualizar();
+      if (actual === 'Mesas') await cargarMesas();
+    } catch { /* se reintenta en la siguiente vuelta */ }
   }
-  setTimeout(ciclo, actual === 'Inicio' ? 10000 : 3000);
+  setTimeout(ciclo, deTrabajo.includes(actual) ? 10000 : 3000);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) actualizar().catch(() => {}); });
 
