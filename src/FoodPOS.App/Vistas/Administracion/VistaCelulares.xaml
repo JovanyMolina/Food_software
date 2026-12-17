@@ -19,7 +19,7 @@
                         <ComboBox x:Name="ListaDirecciones" Style="{StaticResource CampoLista}" MaxWidth="420" HorizontalAlignment="Left" MinWidth="320"
                                   SelectionChanged="Direccion_Cambio" AutomationProperties.Name="Dirección para los celulares"/>
                         <TextBlock Margin="0,10,0,0" FontSize="13" Foreground="{StaticResource TextoGris}" TextWrapping="Wrap"
-                                   Text="1. Conecta el celular al Wi-Fi del negocio.&#x0a;2. Escanea el código con la cámara.&#x0a;3. Autoriza el equipo en la lista de abajo; revisa que el código de 4 números sea el mismo.&#x0a;&#x0a;Si la página no abre, Windows la está bloqueando: marca el Wi-Fi del negocio como red privada y permite FoodPOS en el Firewall para redes privadas."/>
+                                   Text="1. Conecta el celular al mismo Wi-Fi que esta PC (o a su zona Wi-Fi, abajo).&#x0a;2. Escanea el código con la cámara.&#x0a;3. Autoriza el equipo en la lista de abajo; revisa que el código de 4 números sea el mismo.&#x0a;&#x0a;Si la página no abre, revisa los avisos de «Red de esta PC». Las redes de invitados de algunos módems no dejan que los equipos se vean entre sí: usa la red principal o la zona Wi-Fi."/>
                     </StackPanel>
 
                     <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
@@ -35,6 +35,42 @@
                 </StackPanel>
                 <Image x:Name="ImagenQr" Grid.Column="1" Width="230" Height="230" VerticalAlignment="Top"
                        RenderOptions.BitmapScalingMode="NearestNeighbor" AutomationProperties.Name="Código QR para los celulares"/>
+            </Grid>
+        </Border>
+
+        <Border x:Name="TarjetaRed" DockPanel.Dock="Top" Style="{StaticResource TarjetaBlanca}" Margin="0,0,0,12" Visibility="Collapsed">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Margin="0,0,20,0">
+                    <TextBlock Text="Red de esta PC" Style="{StaticResource Subtitulo}"/>
+                    <StackPanel x:Name="PanelAvisosRed"/>
+                    <WrapPanel Margin="0,10,0,0">
+                        <Button x:Name="BtnFirewall" Content="Permitir celulares en el Firewall" Style="{StaticResource BotonPrimario}"
+                                Margin="0,0,10,0" Visibility="Collapsed" Click="Firewall_Click"/>
+                        <Button x:Name="BtnRevisarRed" Content="Revisar de nuevo" Style="{StaticResource BotonClaro}" Click="RevisarRed_Click"/>
+                    </WrapPanel>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Margin="0,0,20,0">
+                    <TextBlock Text="Zona Wi-Fi de esta PC" Style="{StaticResource Subtitulo}"/>
+                    <TextBlock x:Name="TxtZona" TextWrapping="Wrap" Foreground="{StaticResource TextoOscuro}" Text="Revisando…"/>
+                    <WrapPanel Margin="0,10,0,0">
+                        <Button x:Name="BtnZona" Content="Encender zona Wi-Fi" Style="{StaticResource BotonSecundario}" Margin="0,0,10,0"
+                                Visibility="Collapsed" Click="Zona_Click"/>
+                        <Button x:Name="BtnAjustesZona" Content="Cambiar nombre o clave" Style="{StaticResource BotonClaro}"
+                                Visibility="Collapsed" Click="AjustesZona_Click"/>
+                    </WrapPanel>
+                    <TextBlock x:Name="TxtMensajeRed" Margin="0,10,0,0" FontSize="13" TextWrapping="Wrap"/>
+                </StackPanel>
+                <StackPanel x:Name="PanelQrWifi" Grid.Column="2" Width="170" Visibility="Collapsed">
+                    <Image x:Name="ImagenQrWifi" Width="170" Height="170" RenderOptions.BitmapScalingMode="NearestNeighbor"
+                           AutomationProperties.Name="Código QR para conectarse a la zona Wi-Fi"/>
+                    <TextBlock Text="Escanéalo para conectar el celular a la zona Wi-Fi" FontSize="12" TextWrapping="Wrap"
+                               TextAlignment="Center" Foreground="{StaticResource TextoGris}"/>
+                </StackPanel>
             </Grid>
         </Border>
 

@@ -160,10 +160,33 @@ public partial class App : Application
                 await servidor.EncenderAsync(configuracion.Puerto, Sesion.Terminal.Id, soloEstaPc);
             }
             ErrorCelulares = null;
+            if (leToca && configuracion.ZonaWifi) await MantenerZonaWifiAsync();
         }
         catch (Exception error)
         {
             ErrorCelulares = ErroresBaseDatos.MensajeAmigable(error);
+        }
+    }
+
+    /// <summary>Último problema al mantener la zona Wi-Fi encendida (null = todo bien).</summary>
+    public static string? ErrorZonaWifi { get; private set; }
+    private static DateTime _ultimaRevisionZona = DateTime.MinValue;
+
+    /// <summary>
+    /// Windows apaga la zona Wi-Fi si pasan unos minutos sin equipos conectados; aquí se vuelve a encender.
+    /// Se revisa cada minuto como mucho, para no abrir PowerShell a cada rato.
+    /// </summary>
+    private static async Task MantenerZonaWifiAsync()
+    {
+        if (DateTime.UtcNow - _ultimaRevisionZona < TimeSpan.FromSeconds(55)) return;
+        _ultimaRevisionZona = DateTime.UtcNow;
+        try
+        {
+            ErrorZonaWifi = await RedWindows.CambiarZonaAsync(encender: true);
+        }
+        catch (Exception error)
+        {
+            ErrorZonaWifi = error.Message;
         }
     }
 

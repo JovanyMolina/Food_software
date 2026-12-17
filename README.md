@@ -275,7 +275,13 @@ No se instala nada en el teléfono: se usa el navegador, dentro de la red del lo
 
 Si se pierde un teléfono, selecciónalo y pulsa **Bloquear**: deja de funcionar de inmediato.
 
-**Si la página no abre en el teléfono:** en Windows, marca el Wi-Fi del local como red **privada** y permite FoodPOS en el Firewall para redes privadas. Dale IP fija a la PC para que la dirección no cambie.
+**Red de esta PC.** En la misma pantalla, FoodPOS revisa la red de la PC servidor y avisa lo que impide que entren los celulares:
+
+- **Firewall de Windows:** si bloquea a los celulares, pulsa **Permitir celulares en el Firewall**. Windows pide permiso de administrador y se agrega la regla «FoodPOS celulares», que deja entrar por el puerto de FoodPOS **solo a equipos de la misma red** (nunca de internet), aunque Windows tenga el Wi-Fi como red «pública». También quita las reglas que bloquean FoodPOS (por ejemplo, si alguien pulsó «Cancelar» en el aviso de Windows).
+- **Zona Wi-Fi de esta PC** (la «zona con cobertura inalámbrica móvil» de Windows): **Encender zona Wi-Fi** crea un Wi-Fi propio de la PC, útil si no hay router o para tener una red **solo del personal**, separada de la de los clientes. Aparece un QR para conectar el teléfono a esa red (sin escribir la clave) y la dirección cambia sola a la de la zona. FoodPOS la vuelve a encender si Windows la apaga. Admite hasta 8 equipos y la PC debe seguir conectada al módem por cable o Wi-Fi (no hace falta internet). El nombre y la clave se cambian con **Cambiar nombre o clave**.
+- Las redes de invitados de algunos módems no dejan que los equipos se vean entre sí: usa la red principal o la zona Wi-Fi.
+
+Dale IP fija a la PC servidor (en el router) para que la dirección del QR no cambie.
 
 **Seguridad:** la conexión va sin cifrar (`http`), así que quien esté en el mismo Wi-Fi podría espiarla. Usa un Wi-Fi con contraseña solo para el personal, **distinto al de los clientes**. Nunca abras este puerto a internet en el router.
 
@@ -418,7 +424,7 @@ docker exec -it postgres-db psql -U admin -d foot_software
 dotnet test
 ```
 
-- Son 121 pruebas: celulares, pedidos, cuenta y reimpresión desde el celular, código QR, caja, ventas, cobro, cancelaciones, inventario, recetas, compras, proveedores, impresión, reportes, respaldos y concurrencia (por ejemplo, 12 ventas simultáneas que comparten un insumo).
+- Son 138 pruebas: celulares, pedidos, cuenta y reimpresión desde el celular, red y Firewall, código QR, caja, ventas, cobro, cancelaciones, inventario, recetas, compras, proveedores, impresión, reportes, respaldos y concurrencia (por ejemplo, 12 ventas simultáneas que comparten un insumo).
 - Usan una base **aparte**, `foot_software_pruebas`, que se borra y se vuelve a crear en cada corrida. Por seguridad, solo borran bases cuyo nombre termine en `_pruebas`.
 - Toman usuario y contraseña de `src/FoodPOS.App/appsettings.Local.json`.
 - En Visual Studio: **Prueba → Explorador de pruebas → Ejecutar todo**.
@@ -484,6 +490,8 @@ src/
     ServidorMovil.cs           Servidor web para celulares (solo red local)
     SesionesMoviles.cs         Quién está usando cada celular
     CodigoQr.cs, RedLocal.cs   Código QR y dirección de la PC
+    RedWindows.cs              Avisos de red, Firewall y zona Wi-Fi
+    Scripts/RedWindows.ps1     Lo que se le pide a Windows (se puede leer)
     Web/                       Página que se ve en el teléfono
   FoodPOS.App/
     App.xaml.cs                Arranque: configuración, servicios, migraciones, respaldos
@@ -536,7 +544,7 @@ erDiagram
 | 5 | Impresión ESC/POS: ticket, cuenta, comanda, cortes, cajón | ✅ |
 | 6 | Reportes, reimpresión de tickets y respaldos | ✅ |
 | 7 | Inventario avanzado: insumos, recetas, proveedores, compras, mermas, conteo | ✅ |
-| 8 | Celulares y tabletas para meseros (4 etapas) | Etapas 1, 2 y 3 ✅ |
+| 8 | Celulares y tabletas para meseros (4 etapas) | Etapas 1 a 4 ✅ (falta probar con teléfonos reales) |
 | 9 | Facturación electrónica CFDI 4.0 (la única parte que usará internet) | Planeado |
 
 El detalle de cada fase y el diseño de la facturación están en [docs/PLAN.md](docs/PLAN.md).

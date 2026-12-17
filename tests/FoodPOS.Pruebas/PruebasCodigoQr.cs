@@ -14,6 +14,8 @@ public class PruebasCodigoQr
     [InlineData("http://10.0.0.5:8080/", 25)]
     [InlineData("http://192.168.100.200:18080/", 29)]
     [InlineData("http://192.168.1.50:8080/abcdefghijklmnopqrstuvwxyz0123456789A", 33)] // dos bloques entrelazados
+    [InlineData("WIFI:T:WPA;S:Restaurante Personal Cocina;P:clave-larga-1234567890-ABCDEF;;", 37)] // versión 5
+    [InlineData("WIFI:T:WPA;S:Zona Wi-Fi del personal de cocina;P:una clave bastante larga 0123456789ABCDEFGHIJKL;;", 41)] // versión 6, cuatro bloques
     public void El_codigo_contiene_la_direccion(string texto, int lado)
     {
         var qr = CodigoQr.Generar(texto);
@@ -23,7 +25,7 @@ public class PruebasCodigoQr
 
     [Fact]
     public void Rechaza_un_texto_que_no_cabe() =>
-        Assert.Throws<ArgumentException>(() => CodigoQr.Generar(new string('a', 63)));
+        Assert.Throws<ArgumentException>(() => CodigoQr.Generar(new string('a', 107)));
 
     private static string Leer(bool[,] qr)
     {
@@ -52,7 +54,7 @@ public class PruebasCodigoQr
             }
         var bytes = bits.Chunk(8).Where(b => b.Length == 8).Select(b => b.Aggregate(0, (t, x) => t * 2 + x)).ToArray();
 
-        var (datos, bloques, correccion) = version switch { 1 => (16, 1, 10), 2 => (28, 1, 16), 3 => (44, 1, 26), _ => (32, 2, 18) };
+        var (datos, bloques, correccion) = version switch { 1 => (16, 1, 10), 2 => (28, 1, 16), 3 => (44, 1, 26), 4 => (32, 2, 18), 5 => (43, 2, 24), _ => (27, 4, 16) };
         Assert.Equal((datos + correccion) * bloques, bytes.Length);
 
         var mensaje = new List<int>();

@@ -13,6 +13,8 @@
   <ItemGroup>
     <!-- Las páginas van dentro del .dll: no hay archivos sueltos que se puedan perder. -->
     <EmbeddedResource Include="Web\**" LogicalName="Web/%(Filename)%(Extension)" />
+    <!-- Script de Windows para el Firewall y la zona Wi-Fi: va suelto junto al programa para que se pueda leer. -->
+    <None Include="Scripts\RedWindows.ps1" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

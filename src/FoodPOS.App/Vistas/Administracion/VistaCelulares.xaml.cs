@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -26,6 +27,8 @@ public partial class VistaCelulares : UserControl
     private readonly ServidorMovil _servidor = App.Servicios.GetRequiredService<ServidorMovil>();
     private readonly DispatcherTimer _reloj = new() { Interval = TimeSpan.FromSeconds(3) };
     private List<FilaEquipo> _filas = new();
+    private DiagnosticoRed? _red;
+    private bool _revisandoRed;
 
     public VistaCelulares()
     {
@@ -50,7 +53,7 @@ public partial class VistaCelulares : UserControl
             var esEstaPc = configuracion.TerminalId == Sesion.Terminal.Id;
             var funciona = esEstaPc && _servidor.Encendido;
 
-            PanelDireccion.Visibility = ImagenQr.Visibility = funciona ? Visibility.Visible : Visibility.Collapsed;
+            PanelDireccion.Visibility = ImagenQr.Visibility = TarjetaRed.Visibility = funciona ? Visibility.Visible : Visibility.Collapsed;
             BtnEncender.Visibility = PanelPuerto.Visibility = funciona ? Visibility.Collapsed : Visibility.Visible;
             BtnApagar.Visibility = configuracion.TerminalId is null ? Visibility.Collapsed : Visibility.Visible;
             CampoPuerto.Text = configuracion.Puerto.ToString();
@@ -60,6 +63,7 @@ public partial class VistaCelulares : UserControl
                 TxtEstado.Text = "Esta PC atiende a los celulares";
                 TxtDetalle.Text = "Deja FoodPOS abierto aquí: si se cierra, los celulares se quedan sin servicio. Las demás PCs siguen trabajando igual.";
                 MostrarDirecciones();
+                _ = RevisarRedAsync();
             }
             else if (esEstaPc)
             {
@@ -85,14 +89,22 @@ public partial class VistaCelulares : UserControl
 
     private void MostrarDirecciones()
     {
-        var opciones = RedLocal.ObtenerDirecciones()
-            .Select(d => new OpcionDireccion($"http://{d.Ip}:{_servidor.Puerto}   ({d.Conexion})", $"http://{d.Ip}:{_servidor.Puerto}/")).ToList();
+        var direcciones = RedLocal.ObtenerDirecciones();
+        var opciones = direcciones
+            .Select(d => new OpcionDireccion($"http://{d.Ip}:{_servidor.Puerto}   ({(d.EsZonaWifi ? "zona Wi-Fi de esta PC" : d.Conexion)})",
+                $"http://{d.Ip}:{_servidor.Puerto}/")).ToList();
         ListaDirecciones.ItemsSource = opciones;
-        ListaDirecciones.SelectedIndex = opciones.Count > 0 ? 0 : -1;
+        // Con la zona Wi-Fi encendida, los celulares entran por ella.
+        var zona = _red?.Zona.Encendida == true ? direcciones.FindIndex(d => d.EsZonaWifi) : -1;
+        ListaDirecciones.SelectedIndex = opciones.Count == 0 ? -1 : Math.Max(zona, 0);
         if (opciones.Count == 0)
         {
             ImagenQr.Source = null;
-            Avisos.Error(TxtMensaje, "Esta PC no está conectada a ninguna red. Conéctala al router y vuelve a abrir esta pantalla.");
+            Avisos.Error(TxtMensaje, "Esta PC no tiene red para los celulares. Revisa «Red de esta PC», abajo.");
+        }
+        else if (TxtMensaje.Text.StartsWith("Esta PC no tiene red"))
+        {
+            Avisos.Limpiar(TxtMensaje);
         }
     }
 
@@ -124,7 +136,8 @@ public partial class VistaCelulares : UserControl
             Avisos.Error(TxtMensaje, "El puerto debe ser un número, por ejemplo 8080.");
             return;
         }
-        await GuardarAsync(new ConfiguracionMovil(Sesion.Terminal.Id, Sesion.Terminal.Nombre, puerto));
+        var actual = await _configuracion.ObtenerMovilAsync();
+        await GuardarAsync(actual with { TerminalId = Sesion.Terminal.Id, Terminal = Sesion.Terminal.Nombre, Puerto = puerto });
     }
 
     private async void Apagar_Click(object boton, RoutedEventArgs evento)
@@ -133,7 +146,12 @@ public partial class VistaCelulares : UserControl
             "Celulares y tabletas", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (respuesta != MessageBoxResult.Yes) return;
         var actual = await _configuracion.ObtenerMovilAsync();
-        await GuardarAsync(new ConfiguracionMovil(null, null, actual.Puerto));
+        if (actual.ZonaWifi && actual.TerminalId == Sesion.Terminal.Id)
+        {
+            // La zona la encendió FoodPOS para los celulares: se apaga con ellos.
+            try { await RedWindows.CambiarZonaAsync(encender: false); } catch { /* si falla, Windows la apaga solo al no haber equipos */ }
+        }
+        await GuardarAsync(actual with { TerminalId = null, Terminal = null, ZonaWifi = false });
     }
 
     private async Task GuardarAsync(ConfiguracionMovil configuracion)
@@ -153,6 +171,171 @@ public partial class VistaCelulares : UserControl
         finally
         {
             BtnEncender.IsEnabled = BtnApagar.IsEnabled = true;
+        }
+    }
+
+    // ----- Red de esta PC: Firewall y zona Wi-Fi -----
+
+    private async Task RevisarRedAsync()
+    {
+        if (_revisandoRed) return;
+        _revisandoRed = true;
+        BtnRevisarRed.IsEnabled = false;
+        PanelAvisosRed.Children.Clear();
+        PanelAvisosRed.Children.Add(Linea("Revisando la red de esta PC…", (Brush)FindResource("TextoGris")));
+        try
+        {
+            _red = await RedWindows.DiagnosticarAsync(Environment.ProcessPath ?? "");
+            MostrarRed(_red);
+        }
+        catch (Exception error)
+        {
+            PanelAvisosRed.Children.Clear();
+            PanelAvisosRed.Children.Add(Linea("No se pudo revisar la red: " + error.Message, (Brush)FindResource("Alerta")));
+            BtnFirewall.Visibility = BtnZona.Visibility = BtnAjustesZona.Visibility = PanelQrWifi.Visibility = Visibility.Collapsed;
+            TxtZona.Text = "";
+        }
+        finally
+        {
+            _revisandoRed = false;
+            BtnRevisarRed.IsEnabled = true;
+        }
+    }
+
+    private void MostrarRed(DiagnosticoRed red)
+    {
+        var avisos = RedWindows.Evaluar(red, _servidor.Puerto, ListaDirecciones.Items.Count);
+        PanelAvisosRed.Children.Clear();
+        foreach (var aviso in avisos)
+            PanelAvisosRed.Children.Add(Linea((aviso.EsProblema ? "⚠ " : "✓ ") + aviso.Texto, (Brush)FindResource(aviso.EsProblema ? "Alerta" : "Exito")));
+        BtnFirewall.Visibility = avisos.Any(a => a.Accion == AccionRed.PermitirFirewall) ? Visibility.Visible : Visibility.Collapsed;
+
+        var zona = red.Zona;
+        BtnZona.Visibility = BtnAjustesZona.Visibility = zona.Disponible ? Visibility.Visible : Visibility.Collapsed;
+        PanelQrWifi.Visibility = Visibility.Collapsed;
+        if (!zona.Disponible)
+        {
+            TxtZona.Text = zona.Capacidad == "Error" ? $"No se pudo consultar: {zona.Error}" : RedWindows.MensajeZona(zona.Capacidad);
+            return;
+        }
+        if (zona.Encendida)
+        {
+            BtnZona.Content = "Apagar zona Wi-Fi";
+            TxtZona.Text = $"Encendida · {zona.Clientes} de {zona.Maximo} equipos conectados.\nRed: {zona.Nombre}\nClave: {zona.Clave}\n\n" +
+                           "Primero conecta el celular a esta red (código de la derecha) y luego escanea el código de arriba.";
+            if (App.ErrorZonaWifi is not null) TxtZona.Text += $"\n\nÚltimo problema al mantenerla encendida: {App.ErrorZonaWifi}";
+            var texto = RedWindows.TextoQrWifi(zona.Nombre ?? "", zona.Clave ?? "");
+            try
+            {
+                ImagenQrWifi.Source = DibujarQr(texto);
+                PanelQrWifi.Visibility = Visibility.Visible;
+            }
+            catch (ArgumentException)
+            {
+                // Nombre y clave muy largos para el código: se escriben a mano.
+            }
+        }
+        else
+        {
+            BtnZona.Content = "Encender zona Wi-Fi";
+            TxtZona.Text = $"Apagada. Úsala si no hay router, o para tener un Wi-Fi solo del personal, separado del de los clientes (hasta {zona.Maximo} equipos). " +
+                           "Esta PC debe seguir conectada al módem por cable o Wi-Fi, aunque no haya internet.";
+        }
+    }
+
+    private static TextBlock Linea(string texto, Brush color) =>
+        new() { Text = texto, Foreground = color, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
+
+    private async void RevisarRed_Click(object boton, RoutedEventArgs evento)
+    {
+        Avisos.Limpiar(TxtMensajeRed);
+        MostrarDirecciones();
+        await RevisarRedAsync();
+    }
+
+    private async void Firewall_Click(object boton, RoutedEventArgs evento)
+    {
+        var puerto = _servidor.Puerto;
+        var respuesta = MessageBox.Show(
+            "Windows te pedirá permiso de administrador.\n\n" +
+            $"FoodPOS agregará al Firewall la regla «{RedWindows.NombreRegla}»: deja entrar por el puerto {puerto} solo a equipos de esta misma red, nunca de internet. " +
+            "También quitará las reglas que bloquean FoodPOS.\n\n¿Continuar?",
+            "Firewall de Windows", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (respuesta != MessageBoxResult.Yes) return;
+
+        BtnFirewall.IsEnabled = false;
+        try
+        {
+            if (await RedWindows.PermitirEnFirewallAsync(puerto, Environment.ProcessPath ?? ""))
+            {
+                await _configuracion.AnotarAsync(Sesion.Usuario!.Id, "PermitirCelularesFirewall", $"Puerto {puerto}");
+                Avisos.Exito(TxtMensajeRed, "Listo: el Firewall ya deja entrar a los celulares.");
+            }
+            else
+            {
+                Avisos.Error(TxtMensajeRed, "No se cambió nada: no se dio el permiso de Windows.");
+            }
+        }
+        catch (Exception error)
+        {
+            Avisos.Error(TxtMensajeRed, error.Message);
+        }
+        finally
+        {
+            BtnFirewall.IsEnabled = true;
+        }
+        await RevisarRedAsync();
+    }
+
+    private async void Zona_Click(object boton, RoutedEventArgs evento)
+    {
+        var encender = _red?.Zona.Encendida != true;
+        if (!encender && MessageBox.Show("Los celulares conectados a la zona Wi-Fi se desconectarán. ¿Apagarla?", "Zona Wi-Fi",
+                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+
+        BtnZona.IsEnabled = false;
+        TxtMensajeRed.Foreground = (Brush)FindResource("TextoGris");
+        TxtMensajeRed.Text = encender ? "Encendiendo la zona Wi-Fi…" : "Apagando la zona Wi-Fi…";
+        try
+        {
+            var problema = await RedWindows.CambiarZonaAsync(encender);
+            if (problema is null)
+            {
+                // Se recuerda para volver a encenderla si Windows la apaga o se reinicia FoodPOS.
+                var actual = await _configuracion.ObtenerMovilAsync();
+                await _configuracion.GuardarMovilAsync(actual with { ZonaWifi = encender }, Sesion.Usuario!.Id);
+                Avisos.Exito(TxtMensajeRed, encender
+                    ? "Zona Wi-Fi encendida. FoodPOS la mantiene encendida mientras esté abierto en esta PC."
+                    : "Zona Wi-Fi apagada.");
+                if (encender) await Task.Delay(TimeSpan.FromSeconds(3)); // Windows tarda un poco en darle su dirección
+            }
+            else
+            {
+                Avisos.Error(TxtMensajeRed, problema);
+            }
+        }
+        catch (Exception error)
+        {
+            Avisos.Error(TxtMensajeRed, error.Message);
+        }
+        finally
+        {
+            BtnZona.IsEnabled = true;
+        }
+        await RevisarRedAsync();
+        MostrarDirecciones();
+    }
+
+    private void AjustesZona_Click(object boton, RoutedEventArgs evento)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo("ms-settings:network-mobilehotspot") { UseShellExecute = true });
+            Avisos.Exito(TxtMensajeRed, "Se abrió la configuración de Windows. Al terminar, pulsa «Revisar de nuevo».");
+        }
+        catch (Exception error)
+        {
+            Avisos.Error(TxtMensajeRed, error.Message);
         }
     }
 

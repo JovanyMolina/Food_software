@@ -5,7 +5,8 @@ using System.Net.Sockets;
 namespace FoodPOS.Movil;
 
 /// <summary>Dirección de esta PC en la red del negocio.</summary>
-public record DireccionRed(string Ip, string Conexion, bool EsWifi);
+/// <param name="EsZonaWifi">true si es la zona Wi-Fi que crea esta misma PC (Windows le da 192.168.137.1).</param>
+public record DireccionRed(string Ip, string Conexion, bool EsWifi, bool EsZonaWifi = false);
 
 public static class RedLocal
 {
@@ -20,7 +21,8 @@ public static class RedLocal
             var tieneRouter = propiedades.GatewayAddresses.Any(g => g.Address.AddressFamily == AddressFamily.InterNetwork && !g.Address.Equals(IPAddress.Any));
             foreach (var ip in propiedades.UnicastAddresses.Select(d => d.Address))
                 if (ip.AddressFamily == AddressFamily.InterNetwork && EsLocal(ip) && !ip.ToString().StartsWith("169.254."))
-                    lista.Add((new DireccionRed(ip.ToString(), red.Name, red.NetworkInterfaceType == NetworkInterfaceType.Wireless80211), tieneRouter));
+                    lista.Add((new DireccionRed(ip.ToString(), red.Name, red.NetworkInterfaceType == NetworkInterfaceType.Wireless80211,
+                        red.Description.Contains("Wi-Fi Direct", StringComparison.OrdinalIgnoreCase) || ip.ToString().StartsWith("192.168.137.")), tieneRouter));
         }
         return lista.OrderByDescending(d => d.TieneRouter).Select(d => d.Direccion).ToList();
     }

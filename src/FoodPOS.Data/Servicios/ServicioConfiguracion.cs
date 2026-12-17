@@ -6,7 +6,8 @@ using Microsoft.EntityFrameworkCore;
 namespace FoodPOS.Data.Servicios;
 
 /// <summary>Qué PC atiende a los celulares y en qué puerto.</summary>
-public record ConfiguracionMovil(int? TerminalId = null, string? Terminal = null, int Puerto = 8080);
+/// <param name="ZonaWifi">true = la PC servidor mantiene encendida la zona Wi-Fi de Windows mientras FoodPOS está abierto.</param>
+public record ConfiguracionMovil(int? TerminalId = null, string? Terminal = null, int Puerto = 8080, bool ZonaWifi = false);
 
 /// <summary>
 /// Ajustes guardados en la tabla "configuraciones" (clave → valor en JSON):
@@ -64,6 +65,14 @@ public class ServicioConfiguracion
         if (configuracion.Puerto is < 1024 or > 65535)
             throw new InvalidOperationException("El puerto debe estar entre 1024 y 65535.");
         return EscribirAsync(ClaveMovil, configuracion, usuarioId, "GuardarCelulares");
+    }
+
+    /// <summary>Deja constancia de un cambio hecho en Windows desde FoodPOS (Firewall, zona Wi-Fi).</summary>
+    public async Task AnotarAsync(int? usuarioId, string accion, string detalle)
+    {
+        await using var bd = await _fabrica.CreateDbContextAsync();
+        bd.Bitacoras.Add(new Bitacora { UsuarioId = usuarioId, Accion = accion, Detalle = detalle });
+        await bd.SaveChangesAsync();
     }
 
     private static DestinoImpresora Validar(DestinoImpresora destino, string nombre)

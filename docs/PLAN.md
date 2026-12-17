@@ -54,7 +54,7 @@ conectadas a un servidor **PostgreSQL** dentro del mismo local.
 | 5 | Impresión ESC/POS: ticket, cuenta, comanda a cocina (y aviso de cancelación), cortes, apertura del cajón; impresoras de Windows, de red o archivo de prueba, configurables por PC | ✅ Hecho |
 | 6 | Reportes de ventas por rango (productos, categorías, día, hora, pago, mesero) con exportación a Excel; búsqueda y reimpresión de tickets; respaldos con `pg_dump` (manual y automático, copia a USB) | ✅ Hecho |
 | 7 | Inventario avanzado: insumos con costo promedio, recetas por producto (se descuentan al vender), compras a proveedores, mermas y conteo físico con diferencias | ✅ Hecho |
-| 8 | **Celulares y tabletas** para que los meseros tomen pedidos (ver abajo) | Etapas 1, 2 y 3 hechas |
+| 8 | **Celulares y tabletas** para que los meseros tomen pedidos (ver abajo) | Etapas 1 a 4 hechas; falta probar con teléfonos reales |
 | 9 | **Facturación electrónica CFDI 4.0** (ver abajo) | Planeado, para más adelante |
 
 ## Fase 8: Celulares y tabletas
@@ -68,7 +68,7 @@ El cobro, los cortes y las cancelaciones de lo ya enviado se quedan en las PCs.
 | 1 | Servidor web local, QR para el personal, autorización de cada equipo y entrada con PIN | ✅ Hecho |
 | 2 | Mesas, menú, pedido y envío a cocina con impresión de la comanda | ✅ Hecho |
 | 3 | Pedir la cuenta, avisos y reimpresión de comanda | ✅ Hecho |
-| 4 | Zona Wi-Fi de la PC cuando no hay router, avisos de red y firewall, pruebas con teléfonos reales | Siguiente |
+| 4 | Zona Wi-Fi de la PC cuando no hay router, avisos de red y firewall, pruebas con teléfonos reales | ✅ Hecho; falta la prueba con teléfonos reales |
 
 **Decisiones de la etapa 1**
 - El servidor web (`src/FoodPOS.Movil`) corre **dentro de FoodPOS** en la PC elegida; si se cierra el programa, los teléfonos se quedan sin servicio.
@@ -94,6 +94,22 @@ El cobro, los cortes y las cancelaciones de lo ya enviado se quedan en las PCs.
   un envío y un cobro simultáneos no se traben.
 - «Reimprimir comanda» (`ServicioImpresion.ReimprimirComandaAsync`) imprime todo lo enviado y no cancelado, con
   encabezado de reimpresión. No cambia el pedido.
+
+**Decisiones de la etapa 4**
+- Lo que se le pide a Windows está en `src/FoodPOS.Movil/Scripts/RedWindows.ps1`, que se copia suelto junto al programa
+  para que cualquiera lo pueda leer. Se usa PowerShell de Windows porque la API de la zona Wi-Fi es de Windows (WinRT)
+  y usarla desde C# pediría descargar el paquete del SDK de Windows.
+- El diagnóstico solo lee: redes conectadas, Firewall (`HNetCfg.FwPolicy2`) y zona Wi-Fi. Se hace al abrir la pantalla
+  y con «Revisar de nuevo», no a cada rato.
+- La regla «FoodPOS celulares» es por puerto TCP, para todos los perfiles pero **solo desde la subred local**. Así no hace
+  falta cambiar el Wi-Fi a red privada (que también necesita administrador) y nada de internet puede entrar.
+  Se quitan las reglas que bloquean al programa porque en Windows una regla de bloqueo gana a una de permiso.
+  Es la única acción que pide administrador; el instalador podrá crear la misma regla más adelante.
+- La zona Wi-Fi necesita que la PC esté conectada a algo (cable o Wi-Fi, aunque sin internet): Windows comparte una
+  conexión. Sin ninguna conexión no se puede encender; se avisa y se sugiere conectar la PC a un módem.
+- Si se encendió desde FoodPOS, se guarda en `movil.servidor` (`ZonaWifi`) y la PC servidor la revisa cada minuto
+  para volver a encenderla (Windows la apaga tras unos minutos sin equipos). Al apagar los celulares se apaga también.
+- El QR del Wi-Fi usa el formato `WIFI:T:WPA;S:…;P:…;;`. Para que quepa, el generador de QR llega ahora a la versión 6 (106 bytes).
 
 - Para desarrollo, `"Movil": { "SoloEstaPc": true }` en `appsettings.Local.json` hace que solo responda a esta PC.
 

@@ -4,12 +4,13 @@ namespace FoodPOS.Movil;
 
 /// <summary>
 /// Genera el código QR de la dirección, sin librerías externas.
-/// Alcanza para textos de hasta 62 bytes (versiones 1 a 4, corrección de errores nivel M).
+/// Alcanza para textos de hasta 106 bytes (versiones 1 a 6, corrección de errores nivel M):
+/// la dirección para los celulares y los datos del Wi-Fi.
 /// </summary>
 public static class CodigoQr
 {
     // Por versión: bytes de datos por bloque, bloques, bytes de corrección por bloque.
-    private static readonly (int Datos, int Bloques, int Correccion)[] Versiones = { (16, 1, 10), (28, 1, 16), (44, 1, 26), (32, 2, 18) };
+    private static readonly (int Datos, int Bloques, int Correccion)[] Versiones = { (16, 1, 10), (28, 1, 16), (44, 1, 26), (32, 2, 18), (43, 2, 24), (27, 4, 16) };
 
     /// <summary>Cuadrícula [fila, columna]; true = cuadro negro. No incluye el margen blanco.</summary>
     public static bool[,] Generar(string texto)
