@@ -18,7 +18,13 @@ $nombres = @(
     "3-corte-de-caja",
     "4-inventario-recetas",
     "5-seguridad-pin",
-    "6-todo-en-uno"
+    "6-todo-en-uno",
+    "7-adios-libreta",
+    "8-reportes",
+    "9-cocina",
+    "10-mesa-llevar-domicilio",
+    "11-respaldos",
+    "12-ano-nuevo"
 )
 
 $perfil = Join-Path $env:TEMP "foodpos-flyers-perfil"

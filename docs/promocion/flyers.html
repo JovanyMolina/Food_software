@@ -73,6 +73,7 @@
   .cta .accion { font-size: 44px; }
   .cta .contacto { text-align: right; font-size: 28px; line-height: 1.3; font-weight: 600; }
   .cta .contacto small { display: block; font-size: 20px; font-weight: 500; opacity: .75; letter-spacing: 1px; text-transform: uppercase; }
+  .cta .correo { display: block; font-size: 25px; }
   /* Dientes de ticket arriba de la barra: el mismo corte del logo */
   .cta::before {
     content: ""; position: absolute; left: 0; right: 0; top: -22px; height: 23px;
@@ -198,6 +199,29 @@
   .f6 .item svg { width: 54px; height: 54px; flex: none; }
   .f6 .item b { display: block; font-size: 27px; }
   .f6 .item span { color: #B9BBC4; font-size: 20px; line-height: 1.3; }
+  /* ---------- F7 a F12 ---------- */
+  .f7 .libreta { position: absolute; left: 80px; bottom: 90px; width: 370px; padding: 30px 34px; transform: rotate(-5deg);
+    background: repeating-linear-gradient(#fff 0 51px, #B9CBE4 51px 53px); font: 30px/53px "Segoe Print", cursive; color: #3B4A6B; box-shadow: 0 20px 40px rgba(0,0,0,.18); }
+  .f7 .libreta b { color: var(--rojo); }
+  .f7 .ticket { position: absolute; right: 80px; bottom: 60px; width: 500px; transform: rotate(3deg); }
+  .f8 .graf { position: absolute; left: 80px; right: 80px; bottom: 60px; }
+  .f8 .graf h3, .f11 .copias h3 { font-size: 32px; margin-bottom: 16px; }
+  .f8 .barras { display: flex; align-items: flex-end; justify-content: space-between; height: 295px; }
+  .f8 .col { display: flex; flex-direction: column; align-items: center; gap: 10px; color: var(--gris); font-size: 22px; }
+  .f8 .col i { width: 72px; border-radius: 10px 10px 0 0; background: var(--carbon-3); }
+  .f8 .col i.on { background: var(--naranja); }
+  .f9 .ticket { position: absolute; left: 250px; bottom: 60px; width: 580px; transform: rotate(-3deg); }
+  .f10 .escena { display: flex; flex-direction: column; justify-content: flex-end; gap: 22px; padding: 0 80px 60px; }
+  .tipo { display: flex; align-items: center; gap: 32px; background: var(--carbon); color: #fff; border-radius: 24px; padding: 24px 36px; }
+  .tipo svg { width: 70px; height: 70px; flex: none; }
+  .tipo b { display: block; font-size: 34px; }
+  .tipo span { color: #B9BBC4; font-size: 24px; }
+  .f11 .copias { position: absolute; left: 80px; right: 80px; bottom: 80px; }
+  .f11 .fila { display: flex; justify-content: space-between; font-size: 32px; padding: 24px 0; border-top: 1px solid var(--carbon-3); }
+  .f11 .fila i { font-style: normal; color: var(--naranja); }
+  .f12 .metas { position: absolute; left: 80px; bottom: 80px; display: flex; flex-direction: column; gap: 22px; }
+  .f12 .metas div { display: flex; align-items: center; gap: 20px; background: var(--carbon); color: #fff; font-size: 30px; font-weight: 600; padding: 22px 30px; border-radius: 20px; width: 920px; }
+  .f12 .metas i { font-style: normal; color: var(--naranja); font-size: 36px; }
 </style>
 </head>
 <body>
@@ -235,7 +259,7 @@
 
   <div class="cta">
     <div class="accion display">Pide tu demo gratis</div>
-    <div class="contacto"><small>WhatsApp</small><span data-contacto="whatsapp"></span></div>
+    <div class="contacto"><small>WhatsApp</small><span data-contacto="whatsapp"></span><span class="correo" data-contacto="correo"></span></div>
   </div>
 </section>
 
@@ -262,7 +286,7 @@
       <b>PC servidor</b><span>una sola base de datos</span>
     </div>
     <div class="nodo" style="left:90px;top:340px">
-      <svg class="ico" viewBox="0 0 64 64" fill="none" stroke="#E8833A" stroke-width="4" stroke-linejoin="round"><rect x="18" y="6" width="28" height="52" rx="5"/><path d="M28 50h8"/></svg>
+      <svg class="ico" viewBox="0 0 64 64" fill="none" stroke="#E8833A" stroke-width="4" stroke-linejoin="round"><rect x="8" y="10" width="48" height="32" rx="4"/><path d="M24 52h16M32 42v10"/></svg>
       <b>Meseros</b><span>toman pedidos</span>
     </div>
     <div class="nodo" style="right:90px;top:340px">
@@ -273,7 +297,7 @@
 
   <div class="cta">
     <div class="accion display">Crece sin cambiar de sistema</div>
-    <div class="contacto"><small>WhatsApp</small><span data-contacto="whatsapp"></span></div>
+    <div class="contacto"><small>WhatsApp</small><span data-contacto="whatsapp"></span><span class="correo" data-contacto="correo"></span></div>
   </div>
 </section>
 
@@ -307,7 +331,7 @@
 
   <div class="cta">
     <div class="accion display">Cada peso, en su lugar</div>
-    <div class="contacto"><small>WhatsApp</small><span data-contacto="whatsapp"></span></div>
+    <div class="contacto"><small>WhatsApp</small><span data-contacto="whatsapp"></span><span class="correo" data-contacto="correo"></span></div>
   </div>
 </section>
 
@@ -339,7 +363,7 @@
 
   <div class="cta">
     <div class="accion display">Deja de perder mercancía</div>
-    <div class="contacto"><small>WhatsApp</small><span data-contacto="whatsapp"></span></div>
+    <div class="contacto"><small>WhatsApp</small><span data-contacto="whatsapp"></span><span class="correo" data-contacto="correo"></span></div>
   </div>
 </section>
 
@@ -370,7 +394,7 @@
 
   <div class="cta">
     <div class="accion display">Control total de tu negocio</div>
-    <div class="contacto"><small>WhatsApp</small><span data-contacto="whatsapp"></span></div>
+    <div class="contacto"><small>WhatsApp</small><span data-contacto="whatsapp"></span><span class="correo" data-contacto="correo"></span></div>
   </div>
 </section>
 
@@ -418,15 +442,146 @@
 
   <div class="cta">
     <div class="accion display">Agenda tu demostración</div>
-    <div class="contacto"><small>WhatsApp</small><span data-contacto="whatsapp"></span></div>
-    <div class="contacto"><small>Correo</small><span data-contacto="correo"></span></div>
+    <div class="contacto"><small>WhatsApp</small><span data-contacto="whatsapp"></span><span class="correo" data-contacto="correo"></span></div>
+  </div>
+</section>
+
+<!-- ============ 7 ============ -->
+<section class="flyer crema f7" id="f7">
+  <img class="logo" src="../logo/kit/foodpos-horizontal.svg" alt="FoodPOS">
+  <h1 class="display">¿Todavía<br>anotas pedidos<br><em>en libreta?</em></h1>
+  <p class="sub">Con FoodPOS cada orden queda <b>capturada, enviada a cocina y en la cuenta</b>. Sin letra ilegible ni platillos sin cobrar.</p>
+
+  <div class="escena" style="height:480px">
+    <div class="libreta">
+      <b>Antes</b>
+      <p><s>mesa 3? 5?</s></p><p>2 tacos + ¿1 agua?</p><p>sin cebolla (¿cuál?)</p><p>total: $???</p>
+    </div>
+    <div class="ticket">
+      <div class="c b">CON FOODPOS</div>
+      <div class="c">Mesa 3 · Terraza</div>
+      <hr>
+      <div class="r"><span>2 Tacos al pastor</span><span>$90.00</span></div>
+      <div>&nbsp;&nbsp;* sin cebolla</div>
+      <div class="r"><span>1 Agua de jamaica</span><span>$35.00</span></div>
+      <hr>
+      <div class="r b"><span>TOTAL</span><span>$125.00</span></div>
+    </div>
+  </div>
+
+  <div class="cta">
+    <div class="accion display">Pásate a lo digital</div>
+    <div class="contacto"><small>WhatsApp</small><span data-contacto="whatsapp"></span><span class="correo" data-contacto="correo"></span></div>
+  </div>
+</section>
+
+<!-- ============ 8 ============ -->
+<section class="flyer oscuro f8" id="f8">
+  <img class="logo" src="../logo/kit/foodpos-horizontal-oscuro.svg" alt="FoodPOS">
+  <h1 class="display">¿Qué platillo<br>se vende más?<br><em>Míralo, no lo adivines.</em></h1>
+  <p class="sub">Ventas por <b>producto, hora, mesero y forma de pago</b>, en el rango de fechas que elijas. Y las <b>exportas a Excel</b>.</p>
+
+  <div class="escena" style="height:480px">
+    <div class="tarjeta graf">
+      <h3>Ventas por hora</h3>
+      <div class="barras"><div class="col"><i style="height:90px"></i><span>12h</span></div><div class="col"><i style="height:140px"></i><span>13h</span></div><div class="col"><i style="height:250px" class=on></i><span>14h</span></div><div class="col"><i style="height:200px"></i><span>15h</span></div><div class="col"><i style="height:110px"></i><span>16h</span></div><div class="col"><i style="height:130px"></i><span>19h</span></div><div class="col"><i style="height:215px"></i><span>20h</span></div><div class="col"><i style="height:160px"></i><span>21h</span></div></div>
+    </div>
+  </div>
+
+  <div class="cta">
+    <div class="accion display">Decide con números</div>
+    <div class="contacto"><small>WhatsApp</small><span data-contacto="whatsapp"></span><span class="correo" data-contacto="correo"></span></div>
+  </div>
+</section>
+
+<!-- ============ 9 ============ -->
+<section class="flyer naranja f9" id="f9">
+  <img class="logo" src="../logo/kit/foodpos-horizontal-black.svg" alt="FoodPOS">
+  <h1 class="display">La cocina<br>se entera<br><em>al momento.</em></h1>
+  <p class="sub">El mesero envía la orden y la <b>comanda sale impresa en cocina</b>, con extras y notas. Si algo se cancela, <b>cocina recibe el aviso</b>.</p>
+
+  <div class="escena" style="height:480px">
+    <div class="ticket">
+      <div class="c b">COMANDA · MESA 7</div>
+      <div class="c">Mesero: Ana · 20:15</div>
+      <hr>
+      <div class="b">1 x Arrachera</div>
+      <div>&nbsp;&nbsp;+ extra queso</div>
+      <div>&nbsp;&nbsp;* término medio</div>
+      <div class="b">2 x Hamburguesa</div>
+      <div>&nbsp;&nbsp;* una sin jitomate</div>
+      <hr>
+      <div class="c">ENVIADO A COCINA</div>
+    </div>
+  </div>
+
+  <div class="cta">
+    <div class="accion display">Menos vueltas y errores</div>
+    <div class="contacto"><small>WhatsApp</small><span data-contacto="whatsapp"></span><span class="correo" data-contacto="correo"></span></div>
+  </div>
+</section>
+
+<!-- ============ 10 ============ -->
+<section class="flyer crema f10" id="f10">
+  <img class="logo" src="../logo/kit/foodpos-horizontal.svg" alt="FoodPOS">
+  <h1 class="display">En la mesa,<br>para llevar<br><em>o a domicilio.</em></h1>
+  <p class="sub">Todos tus pedidos <b>en la misma pantalla</b>: mira cuáles siguen abiertos y cóbralos en efectivo, tarjeta o transferencia.</p>
+
+  <div class="escena" style="height:480px">
+    <div class="tipo"><svg viewBox="0 0 64 64" fill="none" stroke="#E8833A" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M8 24h48M14 24v30M50 24v30M22 14h20"/></svg><div><b>Mesas</b><span>organizadas por zonas</span></div></div><div class="tipo"><svg viewBox="0 0 64 64" fill="none" stroke="#E8833A" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M14 22h36l-3 34H17zM24 22v-6a8 8 0 0 1 16 0v6"/></svg><div><b>Para llevar</b><span>con su número de pedido</span></div></div><div class="tipo"><svg viewBox="0 0 64 64" fill="none" stroke="#E8833A" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M8 30 32 10l24 20M14 28v26h36V28M27 54V40h10v14"/></svg><div><b>Domicilio</b><span>sin mezclarlos con el salón</span></div></div>
+  </div>
+
+  <div class="cta">
+    <div class="accion display">No pierdas ningún pedido</div>
+    <div class="contacto"><small>WhatsApp</small><span data-contacto="whatsapp"></span><span class="correo" data-contacto="correo"></span></div>
+  </div>
+</section>
+
+<!-- ============ 11 ============ -->
+<section class="flyer oscuro f11" id="f11">
+  <img class="logo" src="../logo/kit/foodpos-horizontal-oscuro.svg" alt="FoodPOS">
+  <h1 class="display">¿Y si mañana<br>falla la PC?<br><em>Ten tu respaldo.</em></h1>
+  <p class="sub">FoodPOS hace <b>respaldos automáticos</b> de tu información y puede <b>copiarlos a una USB</b> u otra carpeta.</p>
+
+  <div class="escena" style="height:480px">
+    <div class="tarjeta copias">
+      <h3>Respaldos</h3>
+      <div class="fila"><span>Respaldo automático</span><i>✓ Listo</i></div>
+      <div class="fila"><span>Copia en memoria USB</span><i>✓ Listo</i></div>
+      <div class="fila"><span>Respaldo manual</span><i>Cuando quieras</i></div>
+    </div>
+  </div>
+
+  <div class="cta">
+    <div class="accion display">Protege tu información</div>
+    <div class="contacto"><small>WhatsApp</small><span data-contacto="whatsapp"></span><span class="correo" data-contacto="correo"></span></div>
+  </div>
+</section>
+
+<!-- ============ 12 ============ -->
+<section class="flyer naranja f12" id="f12">
+  <img class="logo" src="../logo/kit/foodpos-horizontal-black.svg" alt="FoodPOS">
+  <h1 class="display">Empieza 2027<br>con tu negocio<br><em>en orden.</em></h1>
+  <p class="sub">Ventas, caja, cocina e inventario en <b>un solo sistema</b> para tu restaurante, cafetería o taquería.</p>
+
+  <div class="escena" style="height:480px">
+    <div class="metas">
+      <div><i>✓</i>Cortes de caja claros</div>
+      <div><i>✓</i>Comandas sin confusiones</div>
+      <div><i>✓</i>Inventario bajo control</div>
+    </div>
+  </div>
+
+  <div class="cta">
+    <div class="accion display">Agenda tu demo de enero</div>
+    <div class="contacto"><small>WhatsApp</small><span data-contacto="whatsapp"></span><span class="correo" data-contacto="correo"></span></div>
   </div>
 </section>
 
 <script>
   // ---- Cambia aquí tus datos de contacto y vuelve a exportar ----
   const CONTACTO = {
-    whatsapp: "+52 4434 777 314",
+    whatsapp: "+52 443 477 7314",
     correo: "aretixsoftware@gmail.com"
   };
   
