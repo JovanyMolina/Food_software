@@ -36,27 +36,52 @@ public class ServicioMesas
     public async Task<Mesa> GuardarMesaAsync(int id, string nombre, string? zona, bool activa, int? usuarioId)
     {
         nombre = nombre.Trim();
-        zona = string.IsNullOrWhiteSpace(zona) ? null : zona.Trim();
         if (nombre.Length == 0) throw new InvalidOperationException("El nombre de la mesa es obligatorio.");
 
         await using var bd = await _fabrica.CreateDbContextAsync();
-        var mesa = id == 0 ? new Mesa() : await bd.Mesas.FindAsync(id)
+        await using var transaccion = await bd.Database.BeginTransactionAsync();
+        zona = await LimpiarZonaAsync(bd, zona);
+        // La fila se bloquea: así nadie abre un pedido en esta mesa (en otra PC o un celular) mientras se desactiva.
+        var mesa = id == 0 ? new Mesa() : await bd.Mesas.FromSql($"SELECT *, xmin FROM mesas WHERE id = {id} FOR UPDATE").SingleOrDefaultAsync()
             ?? throw new InvalidOperationException("La mesa ya no existe.");
 
         if (await bd.Mesas.AnyAsync(m => m.Id != id && m.Nombre.ToLower() == nombre.ToLower()))
             throw new InvalidOperationException($"Ya existe la mesa \"{nombre}\".");
 
-        if (!activa && mesa.Estado != EstadoMesa.Libre)
-            throw new InvalidOperationException("No se puede desactivar una mesa que tiene una cuenta abierta.");
+        if (id != 0 && !activa && mesa.Activo)
+        {
+            // Se revisa si de verdad hay un pedido abierto, no solo el estado guardado de la mesa.
+            var folio = await bd.Pedidos.Where(p => p.MesaId == id && p.Estado == EstadoPedido.Abierto)
+                .Select(p => (int?)p.Folio).FirstOrDefaultAsync();
+            if (folio is not null)
+                throw new InvalidOperationException(
+                    $"{Mesa.NombreCompleto(mesa.Nombre)} tiene abierto el pedido #{folio}. Cóbralo o cancélalo en Ventas antes de desactivarla.");
+            mesa.Estado = EstadoMesa.Libre; // si se había quedado marcada como ocupada, ya no hay nada abierto
+        }
 
+        var accion = id == 0 ? "GuardarMesa" : mesa.Activo && !activa ? "DesactivarMesa" : !mesa.Activo && activa ? "ActivarMesa" : "GuardarMesa";
         mesa.Nombre = nombre;
         mesa.Zona = zona;
         mesa.Activo = activa;
         if (id == 0) bd.Mesas.Add(mesa);
 
-        bd.Bitacoras.Add(new Bitacora { UsuarioId = usuarioId, Accion = "GuardarMesa", Detalle = nombre });
+        bd.Bitacoras.Add(new Bitacora { UsuarioId = usuarioId, Accion = accion, Detalle = nombre });
         await bd.SaveChangesAsync();
+        await transaccion.CommitAsync();
         return mesa;
+    }
+
+    /// <summary>
+    /// Una zona nueva se crea solo con escribirla. Si ya existe escrita de otra forma ("terraza", "TERRAZA ")
+    /// se usa la que ya está, para no partir el salón en dos grupos.
+    /// </summary>
+    private static async Task<string?> LimpiarZonaAsync(ContextoPos bd, string? zona)
+    {
+        if (string.IsNullOrWhiteSpace(zona)) return null;
+        zona = string.Join(' ', zona.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        if (zona.Length > 40) throw new InvalidOperationException("El nombre de la zona puede tener hasta 40 letras.");
+        var existentes = await bd.Mesas.Where(m => m.Zona != null).Select(m => m.Zona!).Distinct().ToListAsync();
+        return existentes.FirstOrDefault(z => string.Equals(z.Trim(), zona, StringComparison.CurrentCultureIgnoreCase)) ?? zona;
     }
 
     /// <summary>Crea de golpe, por ejemplo, "Mesa 1" a "Mesa 10" en la zona "Terraza". Omite las que ya existen.</summary>
@@ -69,7 +94,7 @@ public class ServicioMesas
 
         await using var bd = await _fabrica.CreateDbContextAsync();
         var existentes = (await bd.Mesas.Select(m => m.Nombre.ToLower()).ToListAsync()).ToHashSet();
-        var zonaLimpia = string.IsNullOrWhiteSpace(zona) ? null : zona.Trim();
+        var zonaLimpia = await LimpiarZonaAsync(bd, zona);
 
         var creadas = 0;
         for (var numero = desde; numero <= hasta; numero++)

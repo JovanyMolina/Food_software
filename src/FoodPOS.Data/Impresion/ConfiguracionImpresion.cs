@@ -43,4 +43,27 @@ public record DatosNegocio
     public string? Telefono { get; init; }
     public string? Rfc { get; init; }
     public string? MensajePie { get; init; } = "¡Gracias por su visita!";
+
+    // Cuenta para recibir transferencias (opcional).
+    public string? Banco { get; init; }
+    public string? TitularCuenta { get; init; }
+    /// <summary>18 dígitos, sin espacios.</summary>
+    public string? Clabe { get; init; }
+    /// <summary>Imprimir los datos de la cuenta bancaria en la "cuenta" que se lleva a la mesa.</summary>
+    public bool ClabeEnCuenta { get; init; }
+
+    /// <summary>La CLABE en grupos de 3, más fácil de dictar.</summary>
+    public string ClabeLegible() => string.Join(' ', (Clabe ?? "").Chunk(3).Select(g => new string(g)));
+
+    /// <summary>
+    /// Revisa los 18 dígitos y el dígito de control (el último), que detecta casi cualquier error al teclear.
+    /// </summary>
+    public static bool ClabeValida(string clabe)
+    {
+        if (clabe.Length != 18 || !clabe.All(char.IsAsciiDigit)) return false;
+        int[] pesos = { 3, 7, 1 };
+        var suma = 0;
+        for (var i = 0; i < 17; i++) suma += (clabe[i] - '0') * pesos[i % 3] % 10;
+        return (10 - suma % 10) % 10 == clabe[17] - '0';
+    }
 }

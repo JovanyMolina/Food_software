@@ -12,7 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace FoodPOS.App.Vistas.Administracion;
 
 public record FilaCorte(int Id, string Caja, string Apertura, string Cierre, string Fondo, string Ventas,
-    string Esperado, string Contado, string Diferencia, bool TieneFaltante);
+    string Esperado, string Contado, string Diferencia, bool TieneFaltante, string DiferenciaTarjeta);
 
 /// <summary>Historial de turnos. Si buscas un solo día, los totales de abajo son el "corte del día".</summary>
 public partial class VistaCortes : UserControl
@@ -65,12 +65,13 @@ public partial class VistaCortes : UserControl
                 s.EfectivoEsperado is null ? "—" : Numeros.Dinero(s.EfectivoEsperado.Value),
                 s.EfectivoContado is null ? "—" : Numeros.Dinero(s.EfectivoContado.Value),
                 s.Diferencia is null ? "—" : (s.Diferencia > 0 ? "+" : "") + Numeros.Dinero(s.Diferencia.Value),
-                s.Diferencia < 0)).ToList();
+                s.Diferencia < 0 || s.TarjetaDiferencia < 0,
+                s.TarjetaDiferencia is null ? "—" : (s.TarjetaDiferencia > 0 ? "+" : "") + Numeros.Dinero(s.TarjetaDiferencia.Value))).ToList();
 
             var diferenciaTotal = historial.Sum(s => s.Diferencia ?? 0);
             TxtTotalTurnos.Text = $"Turnos: {historial.Count} ({historial.Count(s => s.Estado == EstadoSesionCaja.Abierta)} abiertos)";
             TxtTotalVentas.Text = $"Ventas: {Numeros.Dinero(historial.Sum(s => s.TotalVentas))}";
-            TxtTotalDiferencia.Text = $"Diferencia total: {(diferenciaTotal > 0 ? "+" : "")}{Numeros.Dinero(diferenciaTotal)}";
+            TxtTotalDiferencia.Text = $"Diferencia de efectivo: {(diferenciaTotal > 0 ? "+" : "")}{Numeros.Dinero(diferenciaTotal)}";
             TxtTotalDiferencia.Foreground = (Brush)FindResource(diferenciaTotal < 0 ? "Alerta" : diferenciaTotal > 0 ? "Exito" : "TextoOscuro");
         }
         catch (Exception error)

@@ -32,6 +32,10 @@ public class SesionCaja
     public decimal? EfectivoContado { get; set; }
     /// <summary>Contado − Esperado. Positivo = sobrante, negativo = faltante.</summary>
     public decimal? Diferencia { get; set; }
+    /// <summary>Lo cobrado con tarjeta según el sistema, al cerrar.</summary>
+    public decimal? TarjetaEsperado { get; set; }
+    /// <summary>Suma de los vouchers de la terminal que escribió el cajero al cerrar.</summary>
+    public decimal? TarjetaContado { get; set; }
     /// <summary>Comentarios del cajero al cerrar (por ejemplo, por qué hubo faltante).</summary>
     public string? Observaciones { get; set; }
 

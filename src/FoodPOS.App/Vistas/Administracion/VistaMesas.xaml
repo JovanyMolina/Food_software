@@ -20,7 +20,26 @@
                     <DataGridTextColumn Header="Mesa" Binding="{Binding Nombre}" Width="*"/>
                     <DataGridTextColumn Header="Zona" Binding="{Binding Zona}" Width="*"/>
                     <DataGridTextColumn Header="Estado" Binding="{Binding Estado}" Width="120"/>
-                    <DataGridCheckBoxColumn Header="Activa" Binding="{Binding Activo}" Width="80"/>
+                    <!-- Texto, no casilla: la tabla es solo para ver; se cambia con el botón del formulario. -->
+                    <DataGridTemplateColumn Header="Activa" Width="80">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock VerticalAlignment="Center">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Text" Value="Sí"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Activo}" Value="False">
+                                                    <Setter Property="Text" Value="No"/>
+                                                    <Setter Property="Foreground" Value="{StaticResource Alerta}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
                 </DataGrid.Columns>
             </DataGrid>
         </DockPanel>
@@ -35,10 +54,13 @@
                         <TextBlock Text="Nombre" Style="{StaticResource Etiqueta}"/>
                         <TextBox x:Name="TxtNombre" Style="{StaticResource CampoTexto}" MaxLength="30"/>
 
-                        <TextBlock Text="Zona (opcional: Salón, Terraza...)" Style="{StaticResource Etiqueta}"/>
-                        <ComboBox x:Name="ListaZonas" Style="{StaticResource CampoLista}" IsEditable="True"/>
+                        <TextBlock Text="Zona (opcional)" Style="{StaticResource Etiqueta}"/>
+                        <ComboBox x:Name="ListaZonas" Style="{StaticResource CampoLista}" IsEditable="True"
+                                  AutomationProperties.Name="Zona" ToolTip="Escribe una zona nueva o elige una de la lista"/>
+                        <TextBlock x:Name="TxtAyudaZona" FontSize="12" Foreground="{StaticResource TextoGris}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                   Text="Para crear una zona, escríbela aquí (por ejemplo: Salón, Terraza, Barra). Las que ya existen aparecen en la flecha."/>
 
-                        <CheckBox x:Name="ChkActiva" Content="Activa" Style="{StaticResource Casilla}" IsChecked="True"/>
+                        <CheckBox x:Name="ChkActiva" Content="Activa (aparece en Ventas y en los celulares)" Style="{StaticResource Casilla}" IsChecked="True"/>
 
                         <TextBlock x:Name="TxtMensaje" Margin="0,14,0,0" TextWrapping="Wrap" FontSize="13"/>
 
@@ -46,6 +68,8 @@
                             <Button x:Name="BtnGuardar" Content="Guardar" Style="{StaticResource BotonPrimario}" Margin="0,0,8,0" Click="Guardar_Click"/>
                             <Button Content="Limpiar" Style="{StaticResource BotonClaro}" Click="Nueva_Click"/>
                         </StackPanel>
+                        <Button x:Name="BtnActivar" Content="Desactivar mesa" Style="{StaticResource BotonClaro}" Margin="0,10,0,0"
+                                HorizontalAlignment="Left" Visibility="Collapsed" Click="Activar_Click"/>
                     </StackPanel>
                 </Border>
 
@@ -74,8 +98,11 @@
                             </StackPanel>
                         </Grid>
 
-                        <TextBlock Text="Zona" Style="{StaticResource Etiqueta}"/>
-                        <ComboBox x:Name="ListaZonasLote" Style="{StaticResource CampoLista}" IsEditable="True"/>
+                        <TextBlock Text="Zona (opcional)" Style="{StaticResource Etiqueta}"/>
+                        <ComboBox x:Name="ListaZonasLote" Style="{StaticResource CampoLista}" IsEditable="True"
+                                  AutomationProperties.Name="Zona de las mesas nuevas" ToolTip="Escribe una zona nueva o elige una de la lista"/>
+                        <TextBlock FontSize="12" Foreground="{StaticResource TextoGris}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                   Text="Escribe una zona nueva o elige una que ya exista."/>
 
                         <TextBlock x:Name="TxtMensajeLote" Margin="0,14,0,0" TextWrapping="Wrap" FontSize="13"/>
                         <Button x:Name="BtnCrearLote" Content="Crear mesas" Style="{StaticResource BotonPrimario}" Margin="0,14,0,0"

@@ -114,6 +114,7 @@ public class CajaPruebas
         var error = await Assert.ThrowsAsync<InvalidOperationException>(
             () => _bd.Caja.RegistrarMovimientoAsync(sesion.Id, TipoMovimientoCaja.Salida, 501, "Retiro", cajero.Id));
         Assert.Contains("No hay suficiente efectivo", error.Message);
+        Assert.DoesNotContain("$", error.Message); // no le dice al cajero cuánto hay
 
         await _bd.Caja.RegistrarMovimientoAsync(sesion.Id, TipoMovimientoCaja.Salida, 500, "Retiro total", cajero.Id);
     }
@@ -162,6 +163,43 @@ public class CajaPruebas
         Assert.Equal(4, corteZ.Arqueo.Count); // las de cantidad 0 no se guardan
         Assert.Equal(cajero.Nombre, corteZ.UsuarioCierre);
         Assert.Null(await _bd.Caja.ObtenerSesionAbiertaAsync(caja.Id));
+    }
+
+    [Fact]
+    public async Task CorteZ_ComparaLosVouchersConLoCobradoConTarjeta_YSeEncuentraElTicket()
+    {
+        var (caja, cajero) = await PrepararAsync();
+        var producto = await _bd.CrearProductoAsync(controlarInventario: false); // $25
+        var sesion = await _bd.Caja.AbrirSesionAsync(caja.Id, 100, cajero.Id);
+        var ids = new List<int>();
+        foreach (var (cantidad, terminacion, tipo) in new[] { (1, "7001", TipoTarjeta.Credito), (3, "7002", TipoTarjeta.Debito) })
+        {
+            var pedido = await _bd.Pedidos.AbrirPedidoAsync(new DatosPedidoNuevo(TipoPedido.ParaLlevar, null), cajero.Id);
+            await _bd.Pedidos.AgregarProductoAsync(pedido.Id, producto.Id, cantidad);
+            await _bd.Pedidos.CobrarAsync(pedido.Id, sesion.Id, 0, 0,
+                new[] { new PagoCapturado(FormaPago.Tarjeta, 25 * cantidad, terminacion, tipo) }, cajero.Id);
+            ids.Add(pedido.Id);
+        }
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _bd.Caja.CerrarSesionAsync(sesion.Id, new[] { new LineaArqueo(100, 1) }, cajero.Id, null, vouchers: -1));
+        // Se perdió el voucher de $25.
+        var corte = await _bd.Caja.CerrarSesionAsync(sesion.Id, new[] { new LineaArqueo(100, 1) }, cajero.Id, null, vouchers: 75);
+        Assert.Equal(0, corte.Diferencia); // el efectivo sí cuadra
+        Assert.Equal(100, corte.TarjetaEsperado);
+        Assert.Equal(-25, corte.TarjetaDiferencia);
+        Assert.Equal(new[] { ("Crédito", 25m), ("Débito", 75m) }, corte.VentasPorTipoTarjeta.Select(t => (t.Nombre, t.Monto)));
+        var resumen = (await _bd.Caja.ObtenerHistorialAsync(DateTime.Today.AddDays(-1), DateTime.Today, caja.Id)).Single();
+        Assert.Equal(-25, resumen.TarjetaDiferencia);
+
+        // Aclaración: se busca por terminación o por monto.
+        var ayer = DateOnly.FromDateTime(DateTime.Today.AddDays(-1));
+        var hoy = DateOnly.FromDateTime(DateTime.Today.AddDays(1));
+        var ticket = Assert.Single(await _bd.Reportes.BuscarTicketsAsync(ayer, hoy, referencia: "7002"));
+        Assert.Equal(ids[1], ticket.PedidoId);
+        Assert.Equal("Débito 7002", ticket.FormaPago);
+        Assert.Contains(await _bd.Reportes.BuscarTicketsAsync(ayer, hoy, monto: 75), t => t.PedidoId == ids[1]);
+        Assert.Empty(await _bd.Reportes.BuscarTicketsAsync(ayer, hoy, referencia: "7001", monto: 75));
     }
 
     [Fact]

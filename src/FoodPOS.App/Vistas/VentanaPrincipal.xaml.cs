@@ -6,6 +6,7 @@ using FoodPOS.App.Vistas.Cobro;
 using FoodPOS.App.Vistas.Ventas;
 using FoodPOS.Data.Servicios;
 using FoodPOS.Domain;
+using FoodPOS.Domain.Entidades;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FoodPOS.App.Vistas;
@@ -111,7 +112,7 @@ public partial class VentanaPrincipal : Window
             InsigniaCuentas.Visibility = mesas.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
             InsigniaCuentas.Content = mesas.Count switch
             {
-                1 => $"Mesa {mesas[0]} pide la cuenta",
+                1 => $"{Mesa.NombreCompleto(mesas[0])} pide la cuenta",
                 <= 3 => $"Piden la cuenta: {string.Join(", ", mesas)}",
                 _ => $"{mesas.Count} mesas piden la cuenta",
             };

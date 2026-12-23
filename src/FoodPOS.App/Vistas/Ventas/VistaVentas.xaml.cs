@@ -94,7 +94,7 @@ public partial class VistaVentas : UserControl
             boton.BorderBrush = (Brush)FindResource("Exito");
         }
         boton.Name = "Mesa_" + mesa.Id;
-        AutomatizacionNombre(boton, $"Mesa {mesa.Nombre}");
+        AutomatizacionNombre(boton, Mesa.NombreCompleto(mesa.Nombre));
         boton.Click += async (_, _) =>
         {
             if (pedido is not null) AbrirPedido(pedido.Id);

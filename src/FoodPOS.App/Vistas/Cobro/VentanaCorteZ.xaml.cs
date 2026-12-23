@@ -25,6 +25,8 @@ public partial class VentanaCorteZ : Window
         _sesionId = sesionId;
         TxtTitulo.Text = $"Corte Z · {nombreCaja}";
         Owner = Application.Current.MainWindow;
+        Height = Math.Min(820, SystemParameters.WorkArea.Height); // en pantallas chicas no se sale
+        TxtVouchers.TextChanged += (_, _) => TxtError.Text = "";
         CrearRenglones();
         Loaded += (_, _) => _renglones[0].piezas.Focus();
     }
@@ -115,15 +117,23 @@ public partial class VentanaCorteZ : Window
             return;
         }
 
+        // Obligatorio aunque sea 0: así no se olvida, y no se le dice al cajero si hubo o no ventas con tarjeta.
+        if (!Numeros.IntentarLeerDecimal(TxtVouchers.Text, out var vouchers) || vouchers < 0)
+        {
+            TxtError.Text = "Escribe la suma de los vouchers de tarjeta (0 si no hubo).";
+            TxtVouchers.Focus();
+            return;
+        }
+
         var confirmacion = MessageBox.Show(
-            $"Total contado: {TxtTotalContado.Text}\n\n¿Cerrar la caja? Después del Corte Z ya no se pueden registrar movimientos en este turno.",
+            $"Efectivo contado: {TxtTotalContado.Text}\nVouchers de tarjeta: {Numeros.Dinero(vouchers)}\n\n¿Cerrar la caja? Después del Corte Z ya no se pueden registrar movimientos en este turno.",
             "Confirmar Corte Z", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (confirmacion != MessageBoxResult.Yes) return;
 
         BtnCerrar.IsEnabled = false;
         try
         {
-            Resultado = await _servicioCaja.CerrarSesionAsync(_sesionId, arqueo, Sesion.Usuario!.Id, TxtObservaciones.Text, Sesion.Terminal.Id);
+            Resultado = await _servicioCaja.CerrarSesionAsync(_sesionId, arqueo, Sesion.Usuario!.Id, TxtObservaciones.Text, Sesion.Terminal.Id, vouchers);
             DialogResult = true;
         }
         catch (Exception error)

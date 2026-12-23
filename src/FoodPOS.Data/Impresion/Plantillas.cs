@@ -16,21 +16,25 @@ public static class Plantillas
 
     private static string Destino(Pedido pedido) => pedido.Tipo switch
     {
-        TipoPedido.Mesa => $"Mesa {pedido.Mesa?.Nombre}",
+        TipoPedido.Mesa => Mesa.NombreCompleto(pedido.Mesa?.Nombre),
         TipoPedido.Domicilio => "DOMICILIO",
         _ => "PARA LLEVAR",
     };
 
     // ===================== Ticket =====================
 
+    public const string CopiaCliente = "CLIENTE", CopiaNegocio = "COPIA DEL NEGOCIO";
+
     /// <summary>
     /// Ticket del cliente. Sin datos de cobro es la "cuenta" (pre-cuenta) que se lleva a la mesa.
     /// </summary>
     public static DocumentoTicket Ticket(Pedido pedido, DatosNegocio negocio, ConfiguracionImpresion configuracion,
-        DatosCobroTicket? cobro = null, bool abrirCajon = false)
+        DatosCobroTicket? cobro = null, bool abrirCajon = false, string? copia = null)
     {
         var doc = new DocumentoTicket(configuracion.AnchoTicket, configuracion.QuitarAcentos);
         Encabezado(doc, negocio);
+        if (copia is not null)
+            doc.Alinear(Alineacion.Centro).Negrita(true).Texto($"*** {copia} ***").Negrita(false).Alinear(Alineacion.Izquierda).Separador();
 
         if (cobro is null)
         {
@@ -79,18 +83,36 @@ public static class Plantillas
             if (cobro.EfectivoRecibido > 0) doc.Columnas("Efectivo", Dinero(cobro.EfectivoRecibido));
             foreach (var pago in pedido.Pagos.Where(p => p.FormaPago != FormaPago.Efectivo))
             {
-                var nombre = pago.FormaPago == FormaPago.Tarjeta ? "Tarjeta" : "Transferencia";
-                doc.Columnas(pago.Referencia is null ? nombre : $"{nombre} ({pago.Referencia})", Dinero(pago.Monto));
+                if (pago.FormaPago == FormaPago.Tarjeta)
+                {
+                    var tipo = pago.TipoTarjeta switch { TipoTarjeta.Credito => " crédito", TipoTarjeta.Debito => " débito", _ => "" };
+                    doc.Columnas($"Tarjeta{tipo}{(pago.Referencia is null ? "" : $" **** {pago.Referencia}")}", Dinero(pago.Monto));
+                    if (pago.ConCelular) doc.Texto("   Pagó con celular o reloj");
+                }
+                else doc.Columnas(pago.Referencia is null ? "Transferencia" : $"Transferencia ({pago.Referencia})", Dinero(pago.Monto));
             }
             // En la reimpresión no se conoce el cambio que se dio (solo se guarda lo aplicado al total).
-            if (!cobro.Reimpresion) doc.Negrita(true).Columnas("Cambio", Dinero(cobro.Cambio)).Negrita(false);
+            if (!cobro.Reimpresion && cobro.EfectivoRecibido > 0) doc.Negrita(true).Columnas("Cambio", Dinero(cobro.Cambio)).Negrita(false);
         }
         else
         {
             doc.RenglonVacio().Texto("Propina: ______________");
+            if (negocio.ClabeEnCuenta && negocio.Clabe is not null)
+            {
+                doc.Separador().Negrita(true).Texto("PARA PAGAR CON TRANSFERENCIA").Negrita(false);
+                if (negocio.Banco is not null) doc.Texto($"Banco: {negocio.Banco}");
+                doc.Texto($"Titular: {negocio.TitularCuenta}").Texto($"CLABE: {negocio.ClabeLegible()}").Texto($"Concepto: Pedido {pedido.Folio}");
+            }
         }
 
-        if (!string.IsNullOrWhiteSpace(negocio.MensajePie))
+        if (copia == CopiaNegocio)
+                    {
+            doc.RenglonVacio().Alinear(Alineacion.Centro);
+            if (pedido.Pagos.Any(p => p.FormaPago == FormaPago.Tarjeta)) doc.Texto("Engrapar al voucher de la terminal").Texto("y guardar para aclaraciones");
+            else doc.Texto("Transferencia: guardar para aclaraciones");
+            doc.Alinear(Alineacion.Izquierda);
+        }
+        else if (!string.IsNullOrWhiteSpace(negocio.MensajePie))
             doc.RenglonVacio().Alinear(Alineacion.Centro).Texto(negocio.MensajePie).Alinear(Alineacion.Izquierda);
         doc.RenglonVacio().RenglonVacio().Cortar();
         if (abrirCajon) doc.AbrirCajon();
@@ -154,6 +176,12 @@ public static class Plantillas
         if (r.FechaCierre is not null) doc.Texto($"Cerró: {r.UsuarioCierre} {FechaLocal(r.FechaCierre.Value)}");
         else doc.Texto($"Impreso: {FechaLocal(DateTime.UtcNow)}");
 
+        if (r.SoloConteo)
+        {
+            CorteSoloConteo(doc, r);
+            return doc;
+        }
+
         doc.Separador().Negrita(true).Texto("VENTAS").Negrita(false);
         foreach (var venta in r.VentasPorFormaPago)
             doc.Columnas($"{venta.FormaPago} ({venta.Pagos})", Dinero(venta.Monto));
@@ -179,17 +207,20 @@ public static class Plantillas
             if (r.Observaciones is not null) doc.Texto($"Obs.: {r.Observaciones}");
         }
 
-        if (r.Arqueo.Count > 0)
+        if (r.VentasPorTipoTarjeta.Count > 0 || r.TarjetaContado > 0)
         {
-            doc.Separador().Negrita(true).Texto("ARQUEO").Negrita(false);
-            foreach (var linea in r.Arqueo) doc.Columnas($"{linea.Cantidad} x {Dinero(linea.Denominacion)}", Dinero(linea.Importe));
+            doc.Separador().Negrita(true).Texto("TARJETA").Negrita(false);
+            foreach (var t in r.VentasPorTipoTarjeta) doc.Columnas($"{t.Nombre} ({t.Pagos})", Dinero(t.Monto));
+            doc.Negrita(true).Columnas("= Según sistema", Dinero(r.TarjetaEsperado)).Negrita(false);
+            if (r.TarjetaContado is not null && r.TarjetaDiferencia is not null)
+            {
+                doc.Columnas("Vouchers", Dinero(r.TarjetaContado.Value));
+                var dif = r.TarjetaDiferencia.Value;
+                doc.Negrita(true).Columnas(dif == 0 ? "CUADRA" : dif > 0 ? "SOBRANTE" : "FALTANTE", Dinero(Math.Abs(dif))).Negrita(false);
+            }
         }
-        if (r.Movimientos.Count > 0)
-        {
-            doc.Separador().Negrita(true).Texto("ENTRADAS Y RETIROS").Negrita(false);
-            foreach (var m in r.Movimientos)
-                doc.Columnas($"{m.Fecha.ToLocalTime():HH:mm} {m.Motivo}", (m.Tipo == TipoMovimientoCaja.Entrada ? "+" : "-") + Dinero(m.Monto));
-        }
+
+        ArqueoYMovimientos(doc, r);
         if (r.VentasPorCategoria.Count > 0)
         {
             doc.Separador().Negrita(true).Texto("POR CATEGORÍA").Negrita(false);
@@ -201,10 +232,42 @@ public static class Plantillas
             foreach (var p in r.ProductosMasVendidos) doc.Columnas($"{Cantidad(p.Cantidad)} {p.Nombre}", Dinero(p.Importe));
         }
 
+        FirmasYCortar(doc, r);
+        return doc;
+    }
+
+    /// <summary>Corte para el cajero: lo que contó, sin ventas, esperado ni diferencia.</summary>
+    private static void CorteSoloConteo(DocumentoTicket doc, ReporteCorte r)
+    {
+        doc.Separador().Columnas("Fondo inicial", Dinero(r.FondoInicial));
+        if (r.EfectivoContado is not null)
+            doc.Negrita(true).Columnas("Efectivo contado", Dinero(r.EfectivoContado.Value)).Negrita(false);
+        if (r.TarjetaContado is not null) doc.Columnas("Suma de vouchers", Dinero(r.TarjetaContado.Value));
+        if (r.Observaciones is not null) doc.Texto($"Obs.: {r.Observaciones}");
+        ArqueoYMovimientos(doc, r);
+        FirmasYCortar(doc, r);
+    }
+
+    private static void ArqueoYMovimientos(DocumentoTicket doc, ReporteCorte r)
+    {
+        if (r.Arqueo.Count > 0)
+        {
+            doc.Separador().Negrita(true).Texto("ARQUEO").Negrita(false);
+            foreach (var linea in r.Arqueo) doc.Columnas($"{linea.Cantidad} x {Dinero(linea.Denominacion)}", Dinero(linea.Importe));
+        }
+        if (r.Movimientos.Count > 0)
+        {
+            doc.Separador().Negrita(true).Texto("ENTRADAS Y RETIROS").Negrita(false);
+            foreach (var m in r.Movimientos)
+                doc.Columnas($"{m.Fecha.ToLocalTime():HH:mm} {m.Motivo}", (m.Tipo == TipoMovimientoCaja.Entrada ? "+" : "-") + Dinero(m.Monto));
+        }
+    }
+
+    private static void FirmasYCortar(DocumentoTicket doc, ReporteCorte r)
+    {
         if (!r.EsParcial)
             doc.RenglonVacio().RenglonVacio().Texto("Firma cajero: ____________________").RenglonVacio().Texto("Firma gerente: ___________________");
         doc.RenglonVacio().RenglonVacio().Cortar();
-        return doc;
     }
 
     // ===================== Prueba =====================

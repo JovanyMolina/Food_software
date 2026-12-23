@@ -96,11 +96,11 @@ public partial class ServidorMovil
             try
             {
                 var impresa = _terminalId is int terminal && await _impresion.ImprimirCuentaAsync(pedidoId, terminal);
-                if (!impresa) aviso = "La PC servidor no tiene impresora de tickets: la cuenta no se imprimió. En caja ya ven que la mesa la pidió.";
+                if (!impresa) aviso = "La PC servidor no tiene impresora de tickets: la cuenta no se imprimió. En caja ya ven que pidieron la cuenta.";
             }
             catch (Exception error)
             {
-                aviso = "La cuenta no se imprimió: " + ErroresBaseDatos.MensajeAmigable(error) + " En caja ya ven que la mesa la pidió.";
+                aviso = "La cuenta no se imprimió: " + ErroresBaseDatos.MensajeAmigable(error) + " En caja ya ven que pidieron la cuenta.";
             }
             return Results.Json(new { aviso });
         }));

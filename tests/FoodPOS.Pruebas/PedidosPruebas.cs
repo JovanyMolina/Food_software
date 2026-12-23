@@ -251,7 +251,7 @@ public class PedidosPruebas
 
         // Paga $40 con tarjeta y entrega un billete de $100: cambio $40.
         var resultado = await _bd.Pedidos.CobrarAsync(pedido.Id, sesion.Id, 0, 0,
-            new[] { new PagoCapturado(FormaPago.Tarjeta, 40, "1234"), new PagoCapturado(FormaPago.Efectivo, 100) }, cajero.Id);
+            new[] { new PagoCapturado(FormaPago.Tarjeta, 40, "1234", TipoTarjeta.Credito), new PagoCapturado(FormaPago.Efectivo, 100) }, cajero.Id);
 
         Assert.Equal(100, resultado.Total);
         Assert.Equal(40, resultado.Cambio);
@@ -291,6 +291,26 @@ public class PedidosPruebas
         Assert.Equal(12.41m, leido.Impuestos); // IVA de lo cobrado (90): 90 × 0.16 / 1.16
     }
 
+    [Theory]
+    [InlineData(null, "1234", "crédito o débito")]
+    [InlineData(TipoTarjeta.Debito, null, "3 o 4 dígitos")]
+    [InlineData(TipoTarjeta.Debito, "12", "3 o 4 dígitos")]
+    [InlineData(TipoTarjeta.Debito, "12a4", "3 o 4 dígitos")]
+    [InlineData(TipoTarjeta.Debito, "4111111111111111", "3 o 4 dígitos")] // nunca el número completo
+    public async Task Cobro_ConTarjeta_PideTipoYTerminacion(TipoTarjeta? tipo, string? terminacion, string mensaje)
+    {
+        var producto = await _bd.CrearProductoAsync(controlarInventario: false);
+        var cajero = await _bd.ObtenerCajeroCompartidoAsync();
+        var sesion = await AbrirCajaAsync();
+        var pedido = await AbrirParaLlevarAsync();
+        await _bd.Pedidos.AgregarProductoAsync(pedido.Id, producto.Id, 1);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => _bd.Pedidos.CobrarAsync(pedido.Id, sesion.Id, 0, 0,
+            new[] { new PagoCapturado(FormaPago.Tarjeta, 25, terminacion, tipo) }, cajero.Id));
+        Assert.Contains(mensaje, error.Message);
+        Assert.Equal(EstadoPedido.Abierto, (await LeerPedidoAsync(pedido.Id)).Estado);
+    }
+
     [Fact]
     public async Task Cobro_RechazaPagosIncompletosOTarjetaDeMas()
     {
@@ -305,7 +325,7 @@ public class PedidosPruebas
         Assert.Contains("Faltan $10.00", falta.Message);
 
         var tarjeta = await Assert.ThrowsAsync<InvalidOperationException>(() => _bd.Pedidos.CobrarAsync(pedido.Id, sesion.Id, 0, 0,
-            new[] { new PagoCapturado(FormaPago.Tarjeta, 120) }, cajero.Id));
+            new[] { new PagoCapturado(FormaPago.Tarjeta, 120, "1234", TipoTarjeta.Credito) }, cajero.Id));
         Assert.Contains("no se da cambio", tarjeta.Message);
 
         Assert.Equal(EstadoPedido.Abierto, (await LeerPedidoAsync(pedido.Id)).Estado);

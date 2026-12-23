@@ -23,6 +23,14 @@
                     <TextBlock Text="Folio (opcional)" Style="{StaticResource Etiqueta}" Margin="0,0,0,4"/>
                     <TextBox x:Name="TxtFolio" Width="120" Style="{StaticResource CampoTexto}" Margin="0" KeyDown="Folio_Tecla"/>
                 </StackPanel>
+                <StackPanel Margin="0,0,12,0">
+                    <TextBlock Text="Dígitos o quién transfirió" Style="{StaticResource Etiqueta}" Margin="0,0,0,4"/>
+                    <TextBox x:Name="TxtReferencia" Width="180" MaxLength="60" Style="{StaticResource CampoTexto}" Margin="0" KeyDown="Folio_Tecla"/>
+                </StackPanel>
+                <StackPanel Margin="0,0,12,0">
+                    <TextBlock Text="Monto (opcional)" Style="{StaticResource Etiqueta}" Margin="0,0,0,4"/>
+                    <TextBox x:Name="TxtMonto" Width="120" Style="{StaticResource CampoTexto}" Margin="0" KeyDown="Folio_Tecla"/>
+                </StackPanel>
                 <Button x:Name="BtnBuscar" Content="Buscar" Style="{StaticResource BotonPrimario}" VerticalAlignment="Bottom" Click="Buscar_Click"/>
             </WrapPanel>
 
@@ -38,6 +46,7 @@
                     <DataGridTextColumn Header="Fecha" Binding="{Binding Fecha}" Width="130"/>
                     <DataGridTextColumn Header="Pedido" Binding="{Binding Destino}" Width="*"/>
                     <DataGridTextColumn Header="Atendió" Binding="{Binding Mesero}" Width="*"/>
+                    <DataGridTextColumn Header="Pago" Binding="{Binding Pago}" Width="180"/>
                     <DataGridTextColumn Header="Estado" Binding="{Binding Estado}" Width="100"/>
                     <DataGridTextColumn Header="Total" Binding="{Binding Total}" Width="110"/>
                 </DataGrid.Columns>

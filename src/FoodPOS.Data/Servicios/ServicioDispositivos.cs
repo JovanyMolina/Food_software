@@ -110,6 +110,17 @@ public class ServicioDispositivos
         await bd.SaveChangesAsync();
     }
 
+    /// <summary>Lo pide el propio teléfono («Desconectar este equipo»). Queda en la bitácora.</summary>
+    public async Task DesconectarAsync(int id, string? ip)
+    {
+        await using var bd = await _fabrica.CreateDbContextAsync();
+        var dispositivo = await bd.DispositivosMoviles.FirstOrDefaultAsync(d => d.Id == id);
+        if (dispositivo is null) return;
+        bd.DispositivosMoviles.Remove(dispositivo);
+        bd.Bitacoras.Add(new Bitacora { Accion = "CelularDesconectado", Detalle = $"{dispositivo.Nombre} ({dispositivo.Modelo}, código {dispositivo.Codigo}) desde {ip}" });
+        await bd.SaveChangesAsync();
+    }
+
     /// <summary>
     /// Entrada con PIN. La fila del equipo se bloquea durante la revisión para que
     /// varios intentos a la vez no se salten el límite.

@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using FoodPOS.App.Utilidades;
+using FoodPOS.App.Vistas.Ventas;
 using FoodPOS.Data.Impresion;
 using FoodPOS.Data.Servicios;
 using FoodPOS.Domain;
@@ -25,8 +26,19 @@ public partial class VistaCaja : UserControl
     public VistaCaja()
     {
         InitializeComponent();
+        if (!VeMontos)
+        {
+            TarjetaVentas.Visibility = TarjetaEsperado.Visibility = Visibility.Collapsed;
+            PanelIndicadores.Columns = 3;
+        }
         Loaded += async (_, _) => await CargarAsync();
     }
+
+    /// <summary>
+    /// Solo el administrador ve cuánto debería haber en la caja. Si el cajero lo supiera,
+    /// podría ajustar su conteo del Corte Z para que siempre cuadre.
+    /// </summary>
+    private static bool VeMontos => Sesion.Usuario!.Rol == RolUsuario.Administrador;
 
     private async Task CargarAsync()
     {
@@ -118,10 +130,13 @@ public partial class VistaCaja : UserControl
         TxtTituloAbierta.Text = $"{corte.NombreCaja} · turno abierto";
         TxtDetalleAbierta.Text = $"Abrió {corte.UsuarioApertura} el {corte.FechaApertura.ToLocalTime():dd/MM/yyyy} a las {corte.FechaApertura.ToLocalTime():HH:mm}";
         TxtFondo.Text = Numeros.Dinero(corte.FondoInicial);
-        TxtVentas.Text = Numeros.Dinero(corte.TotalVentas);
         TxtEntradas.Text = Numeros.Dinero(corte.Entradas);
         TxtSalidas.Text = Numeros.Dinero(corte.Salidas);
-        TxtEsperado.Text = Numeros.Dinero(corte.EfectivoEsperado);
+        if (VeMontos)
+        {
+            TxtVentas.Text = Numeros.Dinero(corte.TotalVentas);
+            TxtEsperado.Text = Numeros.Dinero(corte.EfectivoEsperado);
+        }
 
         TablaMovimientos.ItemsSource = corte.Movimientos
             .OrderByDescending(m => m.Fecha)
@@ -183,6 +198,9 @@ public partial class VistaCaja : UserControl
     private async void CorteX_Click(object boton, RoutedEventArgs evento)
     {
         if (_sesion is null) return;
+        // El Corte X dice cuánto debería haber: el cajero necesita el PIN de un administrador.
+        if (!VeMontos && new VentanaAutorizacion("Ver el Corte X", "Muestra las ventas y el efectivo que debe haber en la caja.",
+                pedirMotivo: false).ShowDialog() != true) return;
         try
         {
             var corte = await _servicioCaja.GenerarCorteXAsync(_sesion.Id);
@@ -200,7 +218,7 @@ public partial class VistaCaja : UserControl
         var ventanaCorte = new VentanaCorteZ(_sesion.Id, _caja!.Nombre);
         if (ventanaCorte.ShowDialog() == true && ventanaCorte.Resultado is not null)
         {
-            new VentanaReporteCorte(ventanaCorte.Resultado).ShowDialog();
+            new VentanaReporteCorte(VeMontos ? ventanaCorte.Resultado : ventanaCorte.Resultado.ParaCajero()).ShowDialog();
         }
         await CargarAsync();
     }

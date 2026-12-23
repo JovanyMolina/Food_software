@@ -1,9 +1,11 @@
 'use strict';
 const ver = id => document.getElementById(id);
-const pantallas = ['Cargando', 'Permiso', 'Espera', 'Bloqueado', 'Pin', 'Mesas', 'Pedido', 'Menu'];
+const pantallas = ['Cargando', 'Permiso', 'Espera', 'Bloqueado', 'Cerrada', 'Pin', 'Mesas', 'Pedido', 'Menu'];
 const deTrabajo = ['Mesas', 'Pedido', 'Menu'];
 const dinero = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
 let actual = 'Cargando', pin = '', ocupado = false;
+// Cada consulta del estado lleva un número: si llega tarde una respuesta vieja, se ignora.
+let vuelta = 0;
 let usuario = null, menu = [], mesa = null, categoria = null, pedidoActual = null;
 
 // Crea un elemento con texto seguro (nunca se usa innerHTML con datos).
@@ -57,7 +59,9 @@ function mostrar(nombre) {
 }
 
 async function actualizar() {
+  const mia = ++vuelta;
   const estado = await pedir('/api/estado');
+  if (mia !== vuelta) return; // mientras tanto pasó algo más nuevo (por ejemplo, cerrar sesión)
   ver('negocio').textContent = estado.negocio;
   const { equipo } = estado;
   usuario = estado.usuario;
@@ -68,7 +72,7 @@ async function actualizar() {
     return mostrar('Espera');
   }
   if (equipo.estado === 'Bloqueado') return mostrar('Bloqueado');
-  if (!usuario) return mostrar('Pin');
+  if (!usuario) return actual === 'Cerrada' ? undefined : mostrar('Pin'); // "Sesión cerrada" se queda hasta que pulsen un botón
   ver('quien').textContent = usuario.nombre + ' · ' + equipo.nombre;
   if (!deTrabajo.includes(actual)) await abrirMesas();
 }
@@ -130,6 +134,11 @@ document.addEventListener('keydown', e => {
 
 // ===================== Mesas =====================
 
+// "M1" → "Mesa M1"; "Mesa 10" se queda igual (no "Mesa Mesa 10").
+function nombreMesa(nombre) {
+  return /^mesa/i.test(nombre.trim()) ? nombre : 'Mesa ' + nombre;
+}
+
 async function abrirMesas() {
   mesa = null;
   mostrar('Mesas');
@@ -158,7 +167,7 @@ async function cargarMesas() {
         : `${m.mesero ?? ''} · ${dinero.format(m.total ?? 0)}${m.estado === 'PorCobrar' ? ' · por cobrar' : ''}`;
       const boton = el('button', { type: 'button', className: 'mesa ' + m.estado },
         el('b', { textContent: m.nombre }), el('small', { textContent: detalle }));
-      boton.setAttribute('aria-label', `Mesa ${m.nombre}, ${detalle}`);
+      boton.setAttribute('aria-label', `${nombreMesa(m.nombre)}, ${detalle}`);
       boton.onclick = () => abrirPedido(m);
       return boton;
     })),
@@ -188,7 +197,7 @@ const importe = r => r.cantidad * (r.precio + r.extras.reduce((suma, x) => suma 
 
 async function abrirPedido(m) {
   mesa = m;
-  ver('tituloMesa').textContent = 'Mesa ' + m.nombre;
+  ver('tituloMesa').textContent = nombreMesa(m.nombre);
   ver('datosPedido').textContent = '';
   ver('enCocina').hidden = true;
   ver('accionesPedido').hidden = true;
@@ -265,7 +274,7 @@ async function enviar() {
     const piezas = carrito.renglones.reduce((suma, r) => suma + r.cantidad, 0);
     localStorage.removeItem('foodpos_mesa_' + mesa.id);
     mostrarResultado(resultado.aviso ? 'Guardado' : 'Enviado a cocina',
-      `Mesa ${mesa.nombre}, folio ${resultado.folio}: ${piezas} ` + (piezas === 1 ? 'producto.' : 'productos.'),
+      `${nombreMesa(mesa.nombre)}, folio ${resultado.folio}: ${piezas} ` + (piezas === 1 ? 'producto.' : 'productos.'),
       resultado.aviso, () => abrirMesas().catch(() => {}));
   } catch (problema) {
     error.textContent = problema.sinRed
@@ -308,14 +317,14 @@ ver('pedirCuenta').onclick = () => {
   const sinEnviar = leerCarrito(mesa.id).renglones.reduce((suma, r) => suma + r.cantidad, 0);
   if (sinEnviar && !confirm(`Tienes ${sinEnviar} productos sin enviar a cocina y no saldrán en la cuenta. ¿Pedir la cuenta de todos modos?`)) return;
   accionDePedido(ver('pedirCuenta'), `/api/mesas/${mesa.id}/cuenta`, resultado =>
-    mostrarResultado('Cuenta pedida', `Mesa ${mesa.nombre}: la cuenta sale en la impresora de la caja y ahí ven que la mesa quiere pagar.`,
+    mostrarResultado('Cuenta pedida', `${nombreMesa(mesa.nombre)}: la cuenta sale en la impresora de la caja y ahí ya saben que quieren pagar.`,
       resultado.aviso, () => abrirMesas().catch(() => {})));
 };
 
 ver('reimprimir').onclick = () => {
   if (!confirm('Se vuelve a imprimir en cocina todo lo que ya se envió de esta mesa, marcado como REIMPRESIÓN. ¿Continuar?')) return;
   accionDePedido(ver('reimprimir'), `/api/mesas/${mesa.id}/reimprimir`, resultado =>
-    mostrarResultado('Comanda reimpresa', `Mesa ${mesa.nombre}, folio ${pedidoActual?.folio ?? ''}.`, resultado.aviso));
+    mostrarResultado('Comanda reimpresa', `${nombreMesa(mesa.nombre)}, folio ${pedidoActual?.folio ?? ''}.`, resultado.aviso));
 };
 
 // ===================== Menú =====================
@@ -457,11 +466,42 @@ ver('formaPermiso').onsubmit = async e => {
 };
 
 ver('salir').onclick = async () => {
+  if (ocupado) return;
+  ocupado = true;
+  vuelta++; // una consulta del estado que venía en camino ya no puede regresar a Mesas
+  ver('salir').disabled = true;
   try {
     await pedir('/api/salir', {});
-    await actualizar();
-  } catch { /* el aviso de conexión ya se mostró arriba */ }
+    usuario = null;
+    mostrar('Cerrada');
+  } catch (problema) {
+    burbuja('No se cerró la sesión: ' + problema.message);
+  } finally {
+    ocupado = false;
+    ver('salir').disabled = false;
+  }
 };
+ver('entrarDeNuevo').onclick = () => mostrar('Pin');
+// Quita la autorización del equipo (desde "Sesión cerrada" o desde la pantalla del PIN).
+async function desconectar(boton, error) {
+  if (ocupado) return;
+  if (!confirm('¿Desconectar este equipo? Para volver a usarlo, un administrador tendrá que autorizarlo otra vez desde la PC.')) return;
+  ocupado = true;
+  vuelta++;
+  boton.disabled = true;
+  try {
+    await pedir('/api/desconectar', {});
+    localStorage.clear(); // pedidos a medias guardados en este teléfono
+    mostrar('Permiso');
+  } catch (problema) {
+    error.textContent = problema.message;
+  } finally {
+    ocupado = false;
+    boton.disabled = false;
+  }
+}
+ver('desconectar').onclick = () => desconectar(ver('desconectar'), document.querySelector('#pantallaCerrada .error'));
+ver('desconectarPin').onclick = () => desconectar(ver('desconectarPin'), document.querySelector('#pantallaPin .error'));
 ver('volverMesas').onclick = () => abrirMesas().catch(() => {});
 ver('agregar').onclick = abrirMenu;
 ver('volverPedido').onclick = () => { mostrar('Pedido'); pintarCarrito(); };

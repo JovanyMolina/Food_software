@@ -206,11 +206,26 @@ public partial class ServidorMovil
             return Results.Json(new { listo = true });
         });
 
-        Accion(web, "POST", "/api/salir", contexto =>
+        Accion(web, "POST", "/api/salir", async contexto =>
         {
             _sesiones.Cerrar(contexto.Request.Cookies[CookieSesion]);
-            contexto.Response.Cookies.Delete(CookieSesion);
-            return Task.FromResult(Results.Json(new { listo = true }));
+            if (await BuscarEquipoAsync(contexto) is { } equipo) _sesiones.CerrarDelEquipo(equipo.Id);
+            contexto.Response.Cookies.Delete(CookieSesion, OpcionesCookie(null));
+            return Results.Json(new { listo = true });
+        });
+
+        // El equipo deja de estar autorizado: para volver a usarlo, un administrador tiene que autorizarlo otra vez.
+        Accion(web, "POST", "/api/desconectar", async contexto =>
+        {
+            _sesiones.Cerrar(contexto.Request.Cookies[CookieSesion]);
+            if (await BuscarEquipoAsync(contexto) is { } equipo)
+            {
+                _sesiones.CerrarDelEquipo(equipo.Id);
+                await _dispositivos.DesconectarAsync(equipo.Id, Ip(contexto));
+            }
+            contexto.Response.Cookies.Delete(CookieSesion, OpcionesCookie(null));
+            contexto.Response.Cookies.Delete(CookieEquipo, OpcionesCookie(null));
+            return Results.Json(new { listo = true });
         });
 
         RegistrarPedidos(web);

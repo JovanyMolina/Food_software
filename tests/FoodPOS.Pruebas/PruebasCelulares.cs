@@ -117,6 +117,102 @@ public class PruebasCelulares : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Despues_de_cerrar_sesion_la_cookie_vieja_ya_no_sirve()
+    {
+        var (_, pin) = await CrearMeseroAsync();
+        var galletas = new CookieContainer();
+        var direccion = new Uri($"http://127.0.0.1:{_servidor.Puerto}");
+        using var celular = new HttpClient(new HttpClientHandler { CookieContainer = galletas }) { BaseAddress = direccion };
+        celular.DefaultRequestHeaders.Add("X-FoodPOS", "1");
+        var nombre = BaseDatosPruebas.Unico("Celular");
+        (await celular.PostAsJsonAsync("/api/equipo", new { nombre })).EnsureSuccessStatusCode();
+        var equipo = (await _dispositivos.ObtenerTodosAsync()).Single(d => d.Nombre == nombre);
+        await _dispositivos.AutorizarAsync(equipo.Id, (await _base.ObtenerAdminCompartidoAsync()).Id);
+
+        (await celular.PostAsJsonAsync("/api/entrar", new { pin })).EnsureSuccessStatusCode();
+        var copia = galletas.GetCookieHeader(direccion); // como si el teléfono guardara la sesión vieja
+        Assert.Contains("foodpos_sesion=", copia);
+        Assert.Equal(HttpStatusCode.OK, (await celular.GetAsync("/api/mesas")).StatusCode);
+
+        (await celular.PostAsJsonAsync("/api/salir", new { })).EnsureSuccessStatusCode();
+        Assert.DoesNotContain("foodpos_sesion=", galletas.GetCookieHeader(direccion)); // el teléfono la borra
+
+        using var conCopia = new HttpClient(new HttpClientHandler { UseCookies = false }) { BaseAddress = direccion };
+        using var peticion = new HttpRequestMessage(HttpMethod.Get, "/api/mesas");
+        peticion.Headers.Add("Cookie", copia);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await conCopia.SendAsync(peticion)).StatusCode);
+        Assert.Equal(JsonValueKind.Null, (await EstadoAsync(celular)).GetProperty("usuario").ValueKind);
+    }
+
+    /// <summary>Un celular autorizado y con sesión, con acceso a sus cookies.</summary>
+    private async Task<(HttpClient Celular, CookieContainer Galletas, Uri Direccion, DispositivoMovil Equipo)> ConSesionAsync()
+    {
+        var (_, pin) = await CrearMeseroAsync();
+        var galletas = new CookieContainer();
+        var direccion = new Uri($"http://127.0.0.1:{_servidor.Puerto}");
+        var celular = new HttpClient(new HttpClientHandler { CookieContainer = galletas }) { BaseAddress = direccion };
+        celular.DefaultRequestHeaders.Add("X-FoodPOS", "1");
+        var nombre = BaseDatosPruebas.Unico("Celular");
+        (await celular.PostAsJsonAsync("/api/equipo", new { nombre })).EnsureSuccessStatusCode();
+        var equipo = (await _dispositivos.ObtenerTodosAsync()).Single(d => d.Nombre == nombre);
+        await _dispositivos.AutorizarAsync(equipo.Id, (await _base.ObtenerAdminCompartidoAsync()).Id);
+        (await celular.PostAsJsonAsync("/api/entrar", new { pin })).EnsureSuccessStatusCode();
+        return (celular, galletas, direccion, equipo);
+    }
+
+    private static async Task<HttpStatusCode> PedirConCookiesAsync(Uri direccion, string metodo, string ruta, string cookies)
+    {
+        using var cliente = new HttpClient(new HttpClientHandler { UseCookies = false }) { BaseAddress = direccion };
+        using var peticion = new HttpRequestMessage(new HttpMethod(metodo), ruta) { Content = metodo == "POST" ? JsonContent.Create(new { }) : null };
+        peticion.Headers.Add("Cookie", cookies);
+        peticion.Headers.Add("X-FoodPOS", "1");
+        return (await cliente.SendAsync(peticion)).StatusCode;
+    }
+
+    [Fact]
+    public async Task Cerrar_sesion_sin_la_cookie_de_sesion_igual_cierra_la_del_equipo()
+    {
+        var (celular, galletas, direccion, _) = await ConSesionAsync();
+        using (celular)
+        {
+            var todas = galletas.GetCookieHeader(direccion);
+            var soloEquipo = string.Join("; ", todas.Split("; ").Where(c => c.StartsWith("foodpos_equipo=")));
+
+            // Por ejemplo, otra pestaña o un navegador que no mandó la cookie de la sesión.
+            Assert.Equal(HttpStatusCode.OK, await PedirConCookiesAsync(direccion, "POST", "/api/salir", soloEquipo));
+
+            Assert.Equal(HttpStatusCode.Unauthorized, (await celular.GetAsync("/api/mesas")).StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, await PedirConCookiesAsync(direccion, "GET", "/api/mesas", todas));
+        }
+    }
+
+    [Fact]
+    public async Task Desconectar_desde_el_celular_quita_la_autorizacion()
+    {
+        var (celular, galletas, direccion, equipo) = await ConSesionAsync();
+        using (celular)
+        {
+            var copia = galletas.GetCookieHeader(direccion);
+            (await celular.PostAsJsonAsync("/api/desconectar", new { })).EnsureSuccessStatusCode();
+
+            Assert.DoesNotContain("foodpos_", galletas.GetCookieHeader(direccion)); // el teléfono olvida las dos cookies
+            Assert.Equal(JsonValueKind.Null, (await EstadoAsync(celular)).GetProperty("equipo").ValueKind); // pide permiso de nuevo
+            Assert.Equal(HttpStatusCode.Unauthorized, await PedirConCookiesAsync(direccion, "GET", "/api/mesas", copia));
+            Assert.DoesNotContain(await _dispositivos.ObtenerTodosAsync(), d => d.Id == equipo.Id);
+            await using var bd = await _base.Fabrica.CreateDbContextAsync();
+            Assert.True(await bd.Bitacoras.AnyAsync(b => b.Accion == "CelularDesconectado" && b.Detalle!.StartsWith(equipo.Nombre)));
+        }
+    }
+
+    [Theory]
+    [InlineData("M1", "Mesa M1")]
+    [InlineData("Mesa 10", "Mesa 10")]
+    [InlineData("mesa terraza", "mesa terraza")]
+    [InlineData(" 7 ", "Mesa 7")]
+    public void El_nombre_de_la_mesa_no_repite_la_palabra(string nombre, string esperado) =>
+        Assert.Equal(esperado, Mesa.NombreCompleto(nombre));
+
+    [Fact]
     public async Task Cinco_pines_equivocados_a_la_vez_ponen_el_equipo_en_espera()
     {
         var (_, pin) = await CrearMeseroAsync();

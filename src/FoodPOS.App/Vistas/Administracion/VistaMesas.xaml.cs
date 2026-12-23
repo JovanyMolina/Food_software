@@ -11,6 +11,7 @@ public partial class VistaMesas : UserControl
 {
     private readonly ServicioMesas _mesas = App.Servicios.GetRequiredService<ServicioMesas>();
     private int _idEnEdicion; // 0 = nueva
+    private bool _activaGuardada = true; // como está guardada la mesa en edición (no la casilla)
 
     public VistaMesas()
     {
@@ -47,7 +48,16 @@ public partial class VistaMesas : UserControl
         TxtNombre.Text = mesa.Nombre;
         ListaZonas.Text = mesa.Zona ?? "";
         ChkActiva.IsChecked = mesa.Activo;
+        MostrarBotonActivar(mesa.Activo);
         Avisos.Limpiar(TxtMensaje);
+    }
+
+    private void MostrarBotonActivar(bool activa)
+    {
+        _activaGuardada = activa;
+        BtnActivar.Visibility = Visibility.Visible;
+        BtnActivar.Content = activa ? "Desactivar mesa" : "Activar mesa";
+        BtnActivar.Foreground = activa ? (System.Windows.Media.Brush)FindResource("Alerta") : (System.Windows.Media.Brush)FindResource("TextoOscuro");
     }
 
     private void Nueva_Click(object boton, RoutedEventArgs evento)
@@ -58,19 +68,38 @@ public partial class VistaMesas : UserControl
         TxtNombre.Text = "";
         ListaZonas.Text = "";
         ChkActiva.IsChecked = true;
+        BtnActivar.Visibility = Visibility.Collapsed;
         Avisos.Limpiar(TxtMensaje);
         TxtNombre.Focus();
     }
 
-    private async void Guardar_Click(object boton, RoutedEventArgs evento)
+    private async void Guardar_Click(object boton, RoutedEventArgs evento) => await GuardarAsync(ChkActiva.IsChecked == true);
+
+    private async void Activar_Click(object boton, RoutedEventArgs evento)
     {
-        BtnGuardar.IsEnabled = false;
+        var activar = !_activaGuardada;
+        if (!activar && MessageBox.Show($"¿Desactivar \"{TxtNombre.Text.Trim()}\"? Ya no aparecerá en Ventas ni en los celulares. Puedes activarla otra vez cuando quieras.",
+                "Mesas", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        await GuardarAsync(activar);
+    }
+
+    private async Task GuardarAsync(bool activa)
+    {
+        BtnGuardar.IsEnabled = BtnActivar.IsEnabled = false;
         try
         {
-            var mesa = await _mesas.GuardarMesaAsync(_idEnEdicion, TxtNombre.Text, ListaZonas.Text,
-                ChkActiva.IsChecked == true, Sesion.Usuario!.Id);
+            var mesa = await _mesas.GuardarMesaAsync(_idEnEdicion, TxtNombre.Text, ListaZonas.Text, activa, Sesion.Usuario!.Id);
+            _idEnEdicion = mesa.Id;
             await CargarAsync(seleccionarId: mesa.Id);
-            Avisos.Exito(TxtMensaje, "Mesa guardada.");
+            ChkActiva.IsChecked = mesa.Activo;
+            MostrarBotonActivar(mesa.Activo);
+            TxtTituloFormulario.Text = "Editar mesa";
+            if (!mesa.Activo)
+                Avisos.Exito(TxtMensaje, ChkInactivas.IsChecked == true
+                    ? "Mesa desactivada: ya no aparece en Ventas ni en los celulares."
+                    : "Mesa desactivada: ya no aparece en Ventas ni en los celulares. Para verla en esta lista, marca «Mostrar inactivas».");
+            else
+                Avisos.Exito(TxtMensaje, "Mesa guardada.");
         }
         catch (Exception error)
         {
@@ -78,7 +107,7 @@ public partial class VistaMesas : UserControl
         }
         finally
         {
-            BtnGuardar.IsEnabled = true;
+            BtnGuardar.IsEnabled = BtnActivar.IsEnabled = true;
         }
     }
 

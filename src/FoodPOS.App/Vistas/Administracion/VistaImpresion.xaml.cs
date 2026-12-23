@@ -63,6 +63,10 @@ public partial class VistaImpresion : UserControl
             TxtNegocioTelefono.Text = negocio.Telefono ?? "";
             TxtNegocioRfc.Text = negocio.Rfc ?? "";
             TxtNegocioPie.Text = negocio.MensajePie ?? "";
+            TxtBanco.Text = negocio.Banco ?? "";
+            TxtTitular.Text = negocio.TitularCuenta ?? "";
+            TxtClabe.Text = negocio.ClabeLegible();
+            ChkClabeEnCuenta.IsChecked = negocio.ClabeEnCuenta;
 
             var configuracion = await _configuracion.ObtenerImpresionAsync(Sesion.Terminal.Id);
             MostrarDestino(configuracion.Ticket, TipoTicket, DireccionTicket);
@@ -167,6 +171,10 @@ public partial class VistaImpresion : UserControl
                 Telefono = TxtNegocioTelefono.Text,
                 Rfc = TxtNegocioRfc.Text,
                 MensajePie = TxtNegocioPie.Text,
+                Banco = TxtBanco.Text,
+                TitularCuenta = TxtTitular.Text,
+                Clabe = TxtClabe.Text,
+                ClabeEnCuenta = ChkClabeEnCuenta.IsChecked == true,
             }, Sesion.Usuario!.Id);
             await _configuracion.GuardarImpresionAsync(Sesion.Terminal.Id, LeerConfiguracion(), Sesion.Usuario.Id);
             Avisos.Exito(TxtMensaje, "Configuración guardada.");

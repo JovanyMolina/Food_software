@@ -19,6 +19,8 @@ public enum TipoMovimientoCaja { Entrada, Salida }
 
 public enum FormaPago { Efectivo, Tarjeta, Transferencia }
 
+public enum TipoTarjeta { Credito, Debito }
+
 public enum TipoMovimientoInventario { Entrada, Venta, Ajuste, Cancelacion, Merma }
 
 public enum EstadoDispositivo { Pendiente, Autorizado, Bloqueado }

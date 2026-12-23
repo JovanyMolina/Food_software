@@ -22,7 +22,8 @@ public class ServicioImpresion
         _pedidos = pedidos;
     }
 
-    /// <summary>Ticket del cliente después de cobrar. Abre el cajón si se pagó con efectivo y así está configurado.</summary>
+    /// <summary>Ticket del cliente después de cobrar. Si pagó con tarjeta o transferencia sale también la copia del negocio
+    /// (para aclaraciones), así nadie tiene que reimprimir. Abre el cajón si se pagó con efectivo y así está configurado.</summary>
     /// <returns>false si esta PC no tiene impresora de tickets o no está activada la impresión al cobrar.</returns>
     public async Task<bool> ImprimirTicketCobroAsync(int pedidoId, int terminalId, DatosCobroTicket cobro, bool forzar = false)
     {
@@ -38,8 +39,15 @@ public class ServicioImpresion
         }
 
         var pedido = await ObtenerAsync(pedidoId);
-        var documento = Plantillas.Ticket(pedido, await _configuracion.ObtenerNegocioAsync(), configuracion, cobro, abrirCajon);
+        var negocio = await _configuracion.ObtenerNegocioAsync();
+        var conCopia = pedido.Pagos.Any(p => p.FormaPago != FormaPago.Efectivo);
+        var documento = Plantillas.Ticket(pedido, negocio, configuracion, cobro, abrirCajon, conCopia ? Plantillas.CopiaCliente : null);
         await EnviadorImpresion.EnviarAsync(configuracion.Ticket, documento, $"Ticket {pedido.Folio}");
+        if (conCopia)
+        {
+            var copia = Plantillas.Ticket(pedido, negocio, configuracion, cobro, copia: Plantillas.CopiaNegocio);
+            await EnviadorImpresion.EnviarAsync(configuracion.Ticket, copia, $"Ticket {pedido.Folio} negocio");
+        }
         return true;
     }
 

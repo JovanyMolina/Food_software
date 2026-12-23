@@ -7,8 +7,10 @@
         <TextBlock x:Name="TxtAccion" Style="{StaticResource Subtitulo}" TextWrapping="Wrap"/>
         <TextBlock x:Name="TxtExplicacion" Foreground="{StaticResource TextoGris}" FontSize="13" TextWrapping="Wrap"/>
 
-        <TextBlock Text="Motivo (obligatorio)" Style="{StaticResource Etiqueta}"/>
-        <TextBox x:Name="TxtMotivo" Style="{StaticResource CampoTexto}" MaxLength="200"/>
+        <StackPanel x:Name="PanelMotivo">
+            <TextBlock Text="Motivo (obligatorio)" Style="{StaticResource Etiqueta}"/>
+            <TextBox x:Name="TxtMotivo" Style="{StaticResource CampoTexto}" MaxLength="200"/>
+        </StackPanel>
 
         <StackPanel x:Name="PanelPin">
             <TextBlock Text="PIN de un administrador" Style="{StaticResource Etiqueta}"/>

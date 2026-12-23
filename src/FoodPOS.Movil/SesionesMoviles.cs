@@ -39,6 +39,13 @@ public class SesionesMoviles
         if (clave is not null) _sesiones.TryRemove(clave, out _);
     }
 
+    /// <summary>Cierra cualquier sesión de ese equipo, aunque el navegador no haya mandado su cookie.</summary>
+    public void CerrarDelEquipo(int dispositivoId)
+    {
+        foreach (var (clave, datos) in _sesiones)
+            if (datos.DispositivoId == dispositivoId) _sesiones.TryRemove(clave, out _);
+    }
+
     /// <summary>
     /// El usuario de la sesión, o null si ya no vale: venció, es de otro equipo,
     /// o al usuario lo desactivaron o le cambiaron el PIN.

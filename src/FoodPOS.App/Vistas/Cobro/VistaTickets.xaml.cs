@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FoodPOS.App.Vistas.Cobro;
 
-public record FilaTicket(int PedidoId, int Folio, string Fecha, string Destino, string Mesero, string Estado, string Total, bool Pagado);
+public record FilaTicket(int PedidoId, int Folio, string Fecha, string Destino, string Mesero, string Estado, string Total, bool Pagado, string Pago);
 
 /// <summary>Buscar tickets ya cerrados y reimprimirlos (queda registrado en la bitácora).</summary>
 public partial class VistaTickets : UserControl
@@ -46,12 +46,14 @@ public partial class VistaTickets : UserControl
             if (hasta < desde) (desde, hasta) = (hasta, desde);
             int? folio = string.IsNullOrWhiteSpace(TxtFolio.Text) ? null : Numeros.LeerEntero(TxtFolio.Text, "Folio");
 
-            var tickets = await _reportes.BuscarTicketsAsync(desde, hasta, folio);
+            decimal? monto = string.IsNullOrWhiteSpace(TxtMonto.Text) ? null : Numeros.LeerDecimal(TxtMonto.Text, "Monto");
+
+            var tickets = await _reportes.BuscarTicketsAsync(desde, hasta, folio, TxtReferencia.Text, monto);
             TablaTickets.ItemsSource = tickets.Select(t => new FilaTicket(
                 t.PedidoId, t.Folio, t.Fecha.ToLocalTime().ToString("dd/MM HH:mm"), t.Destino, t.Mesero,
                 t.Estado == EstadoPedido.Pagado ? "Cobrado" : "Cancelado", Numeros.Dinero(t.Total),
-                t.Estado == EstadoPedido.Pagado)).ToList();
-            if (tickets.Count == 0) Avisos.Exito(TxtMensaje, "No hay tickets con esos datos.");
+                t.Estado == EstadoPedido.Pagado, t.FormaPago)).ToList();
+            if (tickets.Count == 0) Avisos.Exito(TxtMensaje, "No hay tickets con esos datos en esas fechas.");
             else if (tickets.Count == 1) TablaTickets.SelectedIndex = 0;
         }
         catch (Exception error)

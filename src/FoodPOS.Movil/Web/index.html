@@ -44,11 +44,22 @@
       <p>Un administrador bloqueó este equipo. Si lo necesitas, pide que lo autorice de nuevo desde la PC.</p>
     </section>
 
+    <section id="pantallaCerrada" hidden>
+      <h1>Sesión cerrada</h1>
+      <p>Nadie puede tomar pedidos con este equipo hasta que alguien escriba su PIN. Ya puedes cerrar esta pestaña.</p>
+      <button id="entrarDeNuevo" type="button">Entrar de nuevo</button>
+      <h2>¿Ya no se usará este equipo?</h2>
+      <p>Desconéctalo: deja de estar autorizado y, para volver a usarlo, un administrador tendrá que autorizarlo otra vez desde la PC.</p>
+      <button id="desconectar" type="button" class="claro">Desconectar este equipo</button>
+      <p class="error" role="alert"></p>
+    </section>
+
     <section id="pantallaPin" hidden>
-      <h1>Escribe tu PIN</h1>
+      <h1>Escribe tu PIN para entrar</h1>
       <div id="puntos" role="status" aria-label="0 dígitos"></div>
       <p class="error" role="alert"></p>
       <div id="teclado"></div>
+      <button id="desconectarPin" type="button" class="enlace">Desconectar este equipo</button>
     </section>
 
     <section id="pantallaMesas" hidden>

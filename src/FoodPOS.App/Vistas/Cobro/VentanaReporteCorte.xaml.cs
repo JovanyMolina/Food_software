@@ -46,6 +46,18 @@ public partial class VentanaReporteCorte : Window
         if (r.FechaCierre is not null) Fila("Cerró", $"{r.UsuarioCierre} · {r.FechaCierre.Value.ToLocalTime():dd/MM/yyyy HH:mm}");
         else Fila("Generado", r.FechaGeneracion.ToLocalTime().ToString("dd/MM/yyyy HH:mm"));
 
+        if (r.SoloConteo)
+        {
+            Seccion("Efectivo");
+            Fila("Fondo inicial", Numeros.Dinero(r.FondoInicial));
+            if (r.EfectivoContado is not null) Fila("Efectivo contado", Numeros.Dinero(r.EfectivoContado.Value), negrita: true);
+            if (r.TarjetaContado is not null) Fila("Suma de vouchers", Numeros.Dinero(r.TarjetaContado.Value), negrita: true);
+            Nota("Corte guardado. El administrador revisa el resultado en Historial de cortes.");
+            if (r.Observaciones is not null) Nota("Observaciones: " + r.Observaciones);
+            ConstruirArqueoYMovimientos(r);
+            return;
+        }
+
         // ----- Ventas -----
         Seccion("Ventas por forma de pago");
         if (r.VentasPorFormaPago.Count == 0) Nota("Sin ventas en este turno.");
@@ -71,41 +83,24 @@ public partial class VentanaReporteCorte : Window
         if (r.EfectivoContado is not null && r.Diferencia is not null)
         {
             Fila("Efectivo contado", Numeros.Dinero(r.EfectivoContado.Value), negrita: true);
-            var diferencia = r.Diferencia.Value;
-            var (texto, color) = diferencia switch
-            {
-                0 => ("CUADRA", (Brush)FindResource("Exito")),
-                > 0 => ($"SOBRANTE {Numeros.Dinero(diferencia)}", (Brush)FindResource("Exito")),
-                _ => ($"FALTANTE {Numeros.Dinero(-diferencia)}", (Brush)FindResource("Alerta")),
-            };
-            Agregar(new Border
-            {
-                Background = color, CornerRadius = new CornerRadius(6), Padding = new Thickness(10, 8, 10, 8), Margin = new Thickness(0, 8, 0, 0),
-                Child = new TextBlock
-                {
-                    Text = texto, Foreground = Brushes.White, FontSize = 18, FontWeight = FontWeights.Bold,
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                },
-            });
+            Resultado(r.Diferencia.Value);
             if (r.Observaciones is not null) Nota("Observaciones: " + r.Observaciones);
         }
 
-        // ----- Arqueo -----
-        if (r.Arqueo.Count > 0)
+        // ----- Tarjeta -----
+        if (r.VentasPorTipoTarjeta.Count > 0 || r.TarjetaContado > 0)
         {
-            Seccion("Arqueo");
-            foreach (var linea in r.Arqueo)
-                Fila($"{linea.Cantidad} × {Numeros.Dinero(linea.Denominacion)}", Numeros.Dinero(linea.Importe));
+            Seccion("Tarjeta");
+            foreach (var tipo in r.VentasPorTipoTarjeta) Fila($"{tipo.Nombre} ({tipo.Pagos})", Numeros.Dinero(tipo.Monto));
+            Fila("= Según el sistema", Numeros.Dinero(r.TarjetaEsperado), negrita: true);
+            if (r.TarjetaContado is not null && r.TarjetaDiferencia is not null)
+            {
+                Fila("Suma de vouchers", Numeros.Dinero(r.TarjetaContado.Value), negrita: true);
+                Resultado(r.TarjetaDiferencia.Value);
+            }
         }
 
-        // ----- Movimientos -----
-        if (r.Movimientos.Count > 0)
-        {
-            Seccion("Entradas y retiros");
-            foreach (var m in r.Movimientos)
-                Fila($"{m.Fecha.ToLocalTime():HH:mm} {m.Motivo} ({m.Usuario})",
-                    (m.Tipo == TipoMovimientoCaja.Entrada ? "+" : "−") + Numeros.Dinero(m.Monto));
-        }
+        ConstruirArqueoYMovimientos(r);
 
         // ----- Por categoría y producto -----
         if (r.VentasPorCategoria.Count > 0)
@@ -119,6 +114,43 @@ public partial class VentanaReporteCorte : Window
             Seccion("Productos más vendidos");
             foreach (var producto in r.ProductosMasVendidos)
                 Fila($"{Numeros.Cantidad(producto.Cantidad)} × {producto.Nombre}", Numeros.Dinero(producto.Importe));
+        }
+    }
+
+    /// <summary>Franja de color: CUADRA, SOBRANTE o FALTANTE.</summary>
+    private void Resultado(decimal diferencia)
+    {
+        var (texto, color) = diferencia switch
+        {
+            0 => ("CUADRA", (Brush)FindResource("Exito")),
+            > 0 => ($"SOBRANTE {Numeros.Dinero(diferencia)}", (Brush)FindResource("Exito")),
+            _ => ($"FALTANTE {Numeros.Dinero(-diferencia)}", (Brush)FindResource("Alerta")),
+        };
+        Agregar(new Border
+        {
+            Background = color, CornerRadius = new CornerRadius(6), Padding = new Thickness(10, 8, 10, 8), Margin = new Thickness(0, 8, 0, 0),
+            Child = new TextBlock
+            {
+                Text = texto, Foreground = Brushes.White, FontSize = 18, FontWeight = FontWeights.Bold,
+                HorizontalAlignment = HorizontalAlignment.Center,
+            },
+        });
+    }
+
+    private void ConstruirArqueoYMovimientos(ReporteCorte r)
+    {
+        if (r.Arqueo.Count > 0)
+        {
+            Seccion("Arqueo");
+            foreach (var linea in r.Arqueo)
+                Fila($"{linea.Cantidad} × {Numeros.Dinero(linea.Denominacion)}", Numeros.Dinero(linea.Importe));
+        }
+        if (r.Movimientos.Count > 0)
+        {
+            Seccion("Entradas y retiros");
+            foreach (var m in r.Movimientos)
+                Fila($"{m.Fecha.ToLocalTime():HH:mm} {m.Motivo} ({m.Usuario})",
+                    (m.Tipo == TipoMovimientoCaja.Entrada ? "+" : "−") + Numeros.Dinero(m.Monto));
         }
     }
 

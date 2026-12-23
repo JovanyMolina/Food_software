@@ -44,14 +44,15 @@
                 </DockPanel>
 
                 <!-- Indicadores -->
-                <UniformGrid Columns="5" Margin="0,18,0,0">
+                <!-- Al cajero no se le muestran las ventas ni el efectivo en caja (corte a ciegas). -->
+                <UniformGrid x:Name="PanelIndicadores" Columns="5" Margin="0,18,0,0">
                     <Border Style="{StaticResource TarjetaBlanca}" Margin="0,0,10,0" Padding="14">
                         <StackPanel>
                             <TextBlock Text="Fondo inicial" Style="{StaticResource Etiqueta}" Margin="0"/>
                             <TextBlock x:Name="TxtFondo" FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource TextoOscuro}"/>
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource TarjetaBlanca}" Margin="0,0,10,0" Padding="14">
+                    <Border x:Name="TarjetaVentas" Style="{StaticResource TarjetaBlanca}" Margin="0,0,10,0" Padding="14">
                         <StackPanel>
                             <TextBlock Text="Ventas del turno" Style="{StaticResource Etiqueta}" Margin="0"/>
                             <TextBlock x:Name="TxtVentas" FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource TextoOscuro}"/>
@@ -69,7 +70,7 @@
                             <TextBlock x:Name="TxtSalidas" FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource Alerta}"/>
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource TarjetaBlanca}" Padding="14" BorderBrush="{StaticResource Acento}" BorderThickness="2">
+                    <Border x:Name="TarjetaEsperado" Style="{StaticResource TarjetaBlanca}" Padding="14" BorderBrush="{StaticResource Acento}" BorderThickness="2">
                         <StackPanel>
                             <TextBlock Text="Efectivo en caja" Style="{StaticResource Etiqueta}" Margin="0"/>
                             <TextBlock x:Name="TxtEsperado" FontSize="22" FontWeight="Bold" Foreground="{StaticResource TextoOscuro}"/>

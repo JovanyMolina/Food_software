@@ -33,6 +33,15 @@ public class ReporteCorte
     public decimal? Diferencia { get; init; }
     public string? Observaciones { get; init; }
 
+    // ----- Tarjeta -----
+    /// <summary>Lo cobrado con tarjeta según el sistema.</summary>
+    public decimal TarjetaEsperado { get; init; }
+    /// <summary>Suma de los vouchers que escribió el cajero. null = no se capturó (turno abierto o corte anterior a este dato).</summary>
+    public decimal? TarjetaContado { get; init; }
+    /// <summary>Vouchers − sistema. Negativo = falta un voucher o se capturó de más.</summary>
+    public decimal? TarjetaDiferencia => SoloConteo || TarjetaContado is null ? null : TarjetaContado - TarjetaEsperado;
+    public List<VentaPorTipoTarjeta> VentasPorTipoTarjeta { get; init; } = new();
+
     // ----- Ventas -----
     public List<VentaPorFormaPago> VentasPorFormaPago { get; init; } = new();
     public decimal TotalVentas => VentasPorFormaPago.Sum(v => v.Monto);
@@ -46,9 +55,31 @@ public class ReporteCorte
 
     public List<LineaMovimiento> Movimientos { get; init; } = new();
     public List<LineaArqueo> Arqueo { get; init; } = new();
+
+    /// <summary>true = versión para el cajero: solo lo que contó. No lleva ventas, efectivo esperado ni diferencia.</summary>
+    public bool SoloConteo { get; init; }
+
+    /// <summary>
+    /// Copia para enseñar o imprimir al cajero. Los montos del sistema no se copian (no solo se ocultan),
+    /// así no pueden aparecer por error en la pantalla ni en el ticket. El administrador los ve en el historial.
+    /// </summary>
+    public ReporteCorte ParaCajero() => new()
+    {
+        SoloConteo = true,
+        SesionId = SesionId, NombreCaja = NombreCaja, NombreTerminal = NombreTerminal, Estado = Estado,
+        UsuarioApertura = UsuarioApertura, FechaApertura = FechaApertura,
+        UsuarioCierre = UsuarioCierre, FechaCierre = FechaCierre, FechaGeneracion = FechaGeneracion,
+        FondoInicial = FondoInicial, Entradas = Entradas, Salidas = Salidas,
+        EfectivoContado = EfectivoContado, TarjetaContado = TarjetaContado, Observaciones = Observaciones,
+        Movimientos = Movimientos, Arqueo = Arqueo,
+    };
 }
 
 public record VentaPorFormaPago(FormaPago FormaPago, int Pagos, decimal Monto);
+public record VentaPorTipoTarjeta(TipoTarjeta? Tipo, int Pagos, decimal Monto)
+{
+    public string Nombre => Tipo switch { TipoTarjeta.Credito => "Crédito", TipoTarjeta.Debito => "Débito", _ => "Sin especificar" };
+}
 public record VentaPorConcepto(string Nombre, decimal Cantidad, decimal Importe);
 public record LineaMovimiento(DateTime Fecha, TipoMovimientoCaja Tipo, decimal Monto, string Motivo, string Usuario);
 public record LineaArqueo(decimal Denominacion, int Cantidad)
@@ -59,4 +90,5 @@ public record LineaArqueo(decimal Denominacion, int Cantidad)
 /// <summary>Un renglón del historial de cortes.</summary>
 public record ResumenSesion(
     int SesionId, string Caja, string AbrioUsuario, DateTime FechaApertura, string? CerroUsuario, DateTime? FechaCierre,
-    EstadoSesionCaja Estado, decimal FondoInicial, decimal TotalVentas, decimal? EfectivoEsperado, decimal? EfectivoContado, decimal? Diferencia);
+    EstadoSesionCaja Estado, decimal FondoInicial, decimal TotalVentas, decimal? EfectivoEsperado, decimal? EfectivoContado, decimal? Diferencia,
+    decimal? TarjetaDiferencia);

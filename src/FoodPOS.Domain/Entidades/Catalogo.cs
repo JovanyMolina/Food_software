@@ -58,4 +58,11 @@ public class Mesa
     public EstadoMesa Estado { get; set; } = EstadoMesa.Libre;
     public bool Activo { get; set; } = true;
     public uint VersionFila { get; set; }
+
+    /// <summary>"M1" → "Mesa M1"; "Mesa 10" se queda igual (no "Mesa Mesa 10").</summary>
+    public static string NombreCompleto(string? nombre)
+    {
+        nombre = (nombre ?? "").Trim();
+        return nombre.StartsWith("mesa", StringComparison.OrdinalIgnoreCase) ? nombre : $"Mesa {nombre}";
+    }
 }

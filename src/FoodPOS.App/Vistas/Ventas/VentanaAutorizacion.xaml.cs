@@ -14,12 +14,12 @@ public partial class VentanaAutorizacion : Window
 {
     private readonly ServicioAutenticacion _autenticacion = App.Servicios.GetRequiredService<ServicioAutenticacion>();
     private readonly string _accion;
-    private readonly bool _pedirPin;
+    private readonly bool _pedirPin, _pedirMotivo;
 
     public int AutorizoId { get; private set; }
     public string Motivo { get; private set; } = "";
 
-    public VentanaAutorizacion(string accion, string explicacion)
+    public VentanaAutorizacion(string accion, string explicacion, bool pedirMotivo = true)
     {
         InitializeComponent();
         Owner = Application.Current.MainWindow;
@@ -28,13 +28,15 @@ public partial class VentanaAutorizacion : Window
         _pedirPin = Sesion.Usuario!.Rol != RolUsuario.Administrador;
         TxtExplicacion.Text = explicacion + (_pedirPin ? " Necesita la autorización de un administrador." : "");
         PanelPin.Visibility = _pedirPin ? Visibility.Visible : Visibility.Collapsed;
-        Loaded += (_, _) => TxtMotivo.Focus();
+        _pedirMotivo = pedirMotivo;
+        PanelMotivo.Visibility = pedirMotivo ? Visibility.Visible : Visibility.Collapsed;
+        Loaded += (_, _) => (pedirMotivo ? (UIElement)TxtMotivo : CajaPin).Focus();
     }
 
     private async void Autorizar_Click(object boton, RoutedEventArgs evento)
     {
         TxtError.Text = "";
-        if (string.IsNullOrWhiteSpace(TxtMotivo.Text))
+        if (_pedirMotivo && string.IsNullOrWhiteSpace(TxtMotivo.Text))
         {
             TxtError.Text = "Escribe el motivo.";
             TxtMotivo.Focus();

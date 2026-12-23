@@ -27,14 +27,22 @@
                 </DockPanel>
             </Border>
 
-            <TextBlock Text="Formas de pago" Style="{StaticResource Subtitulo}" Margin="0,16,0,8"/>
+            <TextBlock Text="¿Cómo paga?" Style="{StaticResource Subtitulo}" Margin="0,16,0,8"/>
             <WrapPanel>
+                <RadioButton x:Name="OpcionEfectivo" Content="Efectivo" Style="{StaticResource Pestana}" GroupName="ComoPaga" IsChecked="True" Checked="ComoPaga_Cambio"/>
+                <RadioButton x:Name="OpcionTarjeta" Content="Tarjeta" Style="{StaticResource Pestana}" GroupName="ComoPaga" Checked="ComoPaga_Cambio"/>
+                <RadioButton x:Name="OpcionTransferencia" Content="Transferencia" Style="{StaticResource Pestana}" GroupName="ComoPaga" Checked="ComoPaga_Cambio"/>
+                <RadioButton x:Name="OpcionCombinado" Content="Combinado" Style="{StaticResource Pestana}" GroupName="ComoPaga" Checked="ComoPaga_Cambio"/>
+            </WrapPanel>
+            <WrapPanel x:Name="PanelAgregar" Margin="0,12,0,0" Visibility="Collapsed">
                 <Button Content="+ Efectivo" Style="{StaticResource BotonClaro}" Click="AgregarEfectivo_Click"/>
                 <Button Content="+ Tarjeta" Style="{StaticResource BotonClaro}" Click="AgregarTarjeta_Click"/>
                 <Button Content="+ Transferencia" Style="{StaticResource BotonClaro}" Click="AgregarTransferencia_Click"/>
             </WrapPanel>
-            <TextBlock Text="Efectivo rápido" Style="{StaticResource Etiqueta}"/>
-            <WrapPanel x:Name="PanelRapidos"/>
+            <StackPanel x:Name="PanelEfectivoRapido">
+                <TextBlock Text="Efectivo rápido" Style="{StaticResource Etiqueta}"/>
+                <WrapPanel x:Name="PanelRapidos"/>
+            </StackPanel>
         </StackPanel>
 
         <StackPanel DockPanel.Dock="Bottom">

@@ -35,8 +35,16 @@ public class ServicioConfiguracion
         var nombre = datos.Nombre?.Trim() ?? "";
         if (nombre.Length == 0) throw new InvalidOperationException("El nombre del negocio es obligatorio (sale en el ticket).");
         if (nombre.Length > 60) throw new InvalidOperationException("El nombre del negocio admite máximo 60 caracteres.");
+        var clabe = Limpiar(datos.Clabe)?.Replace(" ", "").Replace("-", "");
+        if (clabe is not null && !DatosNegocio.ClabeValida(clabe))
+            throw new InvalidOperationException("La CLABE no es correcta: son 18 dígitos. Cópiala de la app de tu banco y revísala.");
+        if (clabe is not null && Limpiar(datos.TitularCuenta) is null)
+            throw new InvalidOperationException("Escribe el titular de la cuenta para transferencias.");
         datos = datos with
         {
+            Banco = Limpiar(datos.Banco),
+            TitularCuenta = Limpiar(datos.TitularCuenta),
+            Clabe = clabe,
             Nombre = nombre,
             Direccion = Limpiar(datos.Direccion),
             Telefono = Limpiar(datos.Telefono),

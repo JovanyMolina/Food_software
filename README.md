@@ -30,7 +30,7 @@
 | Área | Funciones |
 |---|---|
 | **Ventas** | Salón de mesas por zonas, pedidos para llevar y a domicilio, extras (modificadores) y notas por platillo, envío a cocina, cobro con varias formas de pago a la vez (efectivo, tarjeta, transferencia), descuento y propina. Para cancelar algo que ya se mandó a cocina se necesita el PIN de un administrador. |
-| **Caja** | Una caja por PC. Apertura con fondo inicial, entradas y retiros de efectivo con motivo, **Corte X** (parcial) y **Corte Z** (cierre). En el Z el cajero cuenta los billetes y monedas sin ver cuánto debería haber, y el sistema le muestra después el faltante o sobrante. También hay historial de cortes. |
+| **Caja** | Una caja por PC. Apertura con fondo inicial, entradas y retiros de efectivo con motivo, **Corte X** (parcial) y **Corte Z** (cierre). El corte es a ciegas: el cajero cuenta los billetes y monedas sin ver nunca cuánto debería haber. El faltante o sobrante solo lo ve el administrador, en el historial de cortes. |
 | **Impresión** | Ticket, cuenta, comanda a cocina (y aviso cuando se cancela algo), cortes y apertura del cajón. Funciona con impresoras térmicas USB, de red o compartidas. |
 | **Inventario** | Inventario opcional por producto, insumos con recetas que se descuentan al vender, proveedores, compras con costo promedio, mermas, conteo físico y alertas de "se está acabando". |
 | **Celulares y tabletas** | El mesero toma el pedido en la mesa desde el navegador de su teléfono, por el Wi-Fi del local y sin internet: elige la mesa, agrega productos con extras y notas, y al pulsar **Enviar a cocina** la comanda sale impresa en la PC servidor. Cada teléfono necesita la autorización del administrador y el PIN del mesero. |
@@ -244,9 +244,12 @@ Copia la carpeta del programa y crea junto a `FoodPOS.exe` un archivo **`appsett
 
 1. **Abrir:** el cajero entra con su PIN → **Caja** → **Abrir caja** con el fondo inicial.
 2. **Vender:** en **Ventas** se elige una mesa, *Para llevar* o *Domicilio*. Se agregan los productos con sus extras y notas y se mandan **a cocina**.
-3. **Cobrar:** desde la mesa o el pedido se pulsa **Cobrar**. Se puede pagar con varias formas a la vez, con descuento y propina. Se imprime el ticket y se abre el cajón.
-4. **Durante el turno:** las entradas y los retiros de efectivo se registran con su motivo. El **Corte X** muestra cómo va la caja sin cerrarla.
-5. **Cerrar:** con el **Corte Z** se cuentan los billetes y las monedas, el sistema muestra la diferencia y se imprime el corte.
+3. **Cobrar:** desde la mesa o el pedido se pulsa **Cobrar**. Se elige cómo paga: efectivo, tarjeta, transferencia o combinado, con descuento y propina. Se imprime el ticket y, si hubo efectivo, se abre el cajón.
+   - **Con tarjeta:** cobra primero en la terminal del banco. En FoodPOS elige crédito o débito y escribe los 3 o 4 dígitos que vienen en el voucher (nunca se guarda el número completo). Si pagó con celular o reloj, marca la casilla: esos dígitos no son los de la tarjeta física. Salen dos tickets: **CLIENTE** y **COPIA DEL NEGOCIO**, que se engrapa al voucher.
+   - **Con transferencia:** FoodPOS muestra la cuenta del negocio (se captura en **Administración → Impresoras y ticket**). El cajero escribe quién transfiere, revisa en el banco que el dinero llegó y marca la casilla; sin eso no se puede cobrar. También salen dos tickets.
+   - **Aclaraciones:** en **Tickets** se busca por los 3 o 4 dígitos, por quién transfirió, por monto o por folio.
+4. **Durante el turno:** las entradas y los retiros de efectivo se registran con su motivo. El **Corte X** muestra cómo va la caja sin cerrarla; el cajero necesita el PIN de un administrador para verlo.
+5. **Cerrar:** con el **Corte Z** se cuentan los billetes y las monedas, se escribe la suma de los vouchers de tarjeta (0 si no hubo) y se puede imprimir el corte. Al cajero solo le aparece lo que contó; el administrador ve también las ventas, el efectivo esperado y la diferencia.
 6. **Revisar:** en **Administración → Reportes de ventas** y en **Historial de cortes**.
 
 | Cobro | Corte Z | Productos |
@@ -272,6 +275,8 @@ No se instala nada en el teléfono: se usa el navegador, dentro de la red del lo
 **Pedir la cuenta:** en la mesa, el mesero pulsa **Pedir la cuenta**. La cuenta sale en la impresora de tickets de la PC servidor y la mesa queda **por cobrar**: se pinta de verde en Ventas y arriba, en todas las PCs de caja, aparece el aviso «Mesa M1 pide la cuenta». Si después piden algo más, la mesa vuelve a ocupada. Desde la PC, **Imprimir cuenta** hace lo mismo.
 
 **Reimprimir comanda:** si en cocina se perdió el papel o se atoró la impresora, **Reimprimir comanda** (en el teléfono o en la PC) vuelve a imprimir lo ya enviado, marcado con «REIMPRESIÓN — Ya se había enviado» para que no lo preparen dos veces. Queda en la bitácora.
+
+**Salir en el teléfono:** **Cerrar sesión** termina la sesión del mesero; el equipo sigue autorizado y el siguiente solo escribe su PIN. **Desconectar este equipo** (en «Sesión cerrada» o debajo del teclado del PIN) le quita la autorización: para volver a usarlo, un administrador tiene que autorizarlo otra vez.
 
 Si se pierde un teléfono, selecciónalo y pulsa **Bloquear**: deja de funcionar de inmediato.
 
@@ -424,7 +429,7 @@ docker exec -it postgres-db psql -U admin -d foot_software
 dotnet test
 ```
 
-- Son 138 pruebas: celulares, pedidos, cuenta y reimpresión desde el celular, red y Firewall, código QR, caja, ventas, cobro, cancelaciones, inventario, recetas, compras, proveedores, impresión, reportes, respaldos y concurrencia (por ejemplo, 12 ventas simultáneas que comparten un insumo).
+- Son 162 pruebas: celulares, pedidos, cuenta y reimpresión desde el celular, red y Firewall, código QR, caja, ventas, cobro, cancelaciones, inventario, recetas, compras, proveedores, impresión, reportes, respaldos y concurrencia (por ejemplo, 12 ventas simultáneas que comparten un insumo).
 - Usan una base **aparte**, `foot_software_pruebas`, que se borra y se vuelve a crear en cada corrida. Por seguridad, solo borran bases cuyo nombre termine en `_pruebas`.
 - Toman usuario y contraseña de `src/FoodPOS.App/appsettings.Local.json`.
 - En Visual Studio: **Prueba → Explorador de pruebas → Ejecutar todo**.
@@ -544,7 +549,7 @@ erDiagram
 | 5 | Impresión ESC/POS: ticket, cuenta, comanda, cortes, cajón | ✅ |
 | 6 | Reportes, reimpresión de tickets y respaldos | ✅ |
 | 7 | Inventario avanzado: insumos, recetas, proveedores, compras, mermas, conteo | ✅ |
-| 8 | Celulares y tabletas para meseros (4 etapas) | Etapas 1 a 4 ✅ (falta probar con teléfonos reales) |
+| 8 | Celulares y tabletas para meseros (4 etapas) | ✅ Hecho (probado con un teléfono real) |
 | 9 | Facturación electrónica CFDI 4.0 (la única parte que usará internet) | Planeado |
 
 El detalle de cada fase y el diseño de la facturación están en [docs/PLAN.md](docs/PLAN.md).

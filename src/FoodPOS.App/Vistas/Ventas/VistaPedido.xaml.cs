@@ -326,14 +326,18 @@ public partial class VistaPedido : UserControl
 
         var resultado = cobro.Resultado;
         // Comanda de lo que no se había enviado, ticket del cliente y cajón. Si falla, la venta ya quedó guardada.
+        var ticketImpreso = false;
         var problema = await IntentarImprimirAsync(async () =>
         {
             await _impresion.ImprimirComandaAsync(_pedidoId, resultado.DetallesEnviados, Sesion.Terminal.Id);
-            await _impresion.ImprimirTicketCobroAsync(_pedidoId, Sesion.Terminal.Id,
+            ticketImpreso = await _impresion.ImprimirTicketCobroAsync(_pedidoId, Sesion.Terminal.Id,
                 new DatosCobroTicket(Sesion.Usuario!.Nombre, resultado.Recibido, resultado.Cambio, resultado.EfectivoRecibido));
         });
         MessageBox.Show(
-            $"Pedido #{resultado.Folio} cobrado.\n\nTotal: {Numeros.Dinero(resultado.Total)}\nRecibido: {Numeros.Dinero(resultado.Recibido)}\n\nCAMBIO: {Numeros.Dinero(resultado.Cambio)}" +
+            $"Pedido #{resultado.Folio} cobrado.\n\nTotal: {Numeros.Dinero(resultado.Total)}\nRecibido: {Numeros.Dinero(resultado.Recibido)}" +
+            (resultado.EfectivoRecibido > 0 ? $"\n\nCAMBIO: {Numeros.Dinero(resultado.Cambio)}" : "") +
+            (ticketImpreso && cobro.PagoConTarjeta ? "\n\nSalieron dos tickets: da el de CLIENTE y engrapa la COPIA DEL NEGOCIO al voucher."
+                : ticketImpreso && cobro.PagoConTransferencia ? "\n\nSalieron dos tickets: da el de CLIENTE y guarda la COPIA DEL NEGOCIO." : "") +
             (problema is null ? "" : $"\n\nAviso: la venta quedó guardada, pero no se pudo imprimir.\n{problema}"),
             "Cobrado", MessageBoxButton.OK, problema is null ? MessageBoxImage.Information : MessageBoxImage.Warning);
         VolverAlSalon();

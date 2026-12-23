@@ -14,7 +14,8 @@ public record RenglonNuevo(int ProductoId, decimal Cantidad, IReadOnlyCollection
 /// <summary>Resultado de mandar a cocina desde el celular.</summary>
 public record ResultadoEnvio(int PedidoId, int Folio, List<int> DetallesEnviados);
 
-public record PagoCapturado(FormaPago FormaPago, decimal Recibido, string? Referencia = null);
+public record PagoCapturado(FormaPago FormaPago, decimal Recibido, string? Referencia = null, TipoTarjeta? TipoTarjeta = null,
+    bool Confirmado = false, bool ConCelular = false);
 
 /// <param name="EfectivoRecibido">Efectivo que entregó el cliente (antes de dar cambio), para el ticket.</param>
 /// <param name="DetallesEnviados">Renglones que se mandaron a cocina al cobrar (para imprimir su comanda).</param>
@@ -413,7 +414,7 @@ public class ServicioPedidos
         var mesa = await BloquearMesaAsync(bd, mesaId);
         if (mesa.Estado == EstadoMesa.PorCobrar) return;
         mesa.Estado = EstadoMesa.PorCobrar;
-        bd.Bitacoras.Add(new Bitacora { UsuarioId = usuarioId, TerminalId = terminalId, Accion = "PedirCuenta", Detalle = $"Mesa {mesa.Nombre}, pedido {pedido.Folio}" });
+        bd.Bitacoras.Add(new Bitacora { UsuarioId = usuarioId, TerminalId = terminalId, Accion = "PedirCuenta", Detalle = $"{Mesa.NombreCompleto(mesa.Nombre)}, pedido {pedido.Folio}" });
         await bd.SaveChangesAsync();
         await transaccion.CommitAsync();
     }
@@ -465,6 +466,23 @@ public class ServicioPedidos
         if (descuento < 0) throw new InvalidOperationException("El descuento no puede ser negativo.");
         if (propina < 0) throw new InvalidOperationException("La propina no puede ser negativa.");
         if (pagos.Any(p => p.Recibido <= 0)) throw new InvalidOperationException("Cada pago debe ser mayor a cero.");
+        foreach (var tarjeta in pagos.Where(p => p.FormaPago == FormaPago.Tarjeta))
+        {
+            if (tarjeta.TipoTarjeta is null) throw new InvalidOperationException("Elige si la tarjeta es de crédito o débito.");
+            // 3 o 4, según la terminal: así tampoco se guarda por error el número completo de la tarjeta.
+            var terminacion = tarjeta.Referencia?.Trim() ?? "";
+            if (terminacion.Length is not (3 or 4) || !terminacion.All(char.IsAsciiDigit))
+                throw new InvalidOperationException("Escribe los últimos 3 o 4 dígitos que vienen en el voucher.");
+        }
+
+        foreach (var transferencia in pagos.Where(p => p.FormaPago == FormaPago.Transferencia))
+        {
+            if (string.IsNullOrWhiteSpace(transferencia.Referencia))
+                throw new InvalidOperationException("Escribe quién transfirió o el folio del comprobante.");
+            // La captura de pantalla del cliente no basta: se puede falsificar.
+            if (!transferencia.Confirmado)
+                throw new InvalidOperationException("Confirma que ya viste el dinero de la transferencia en la cuenta del negocio.");
+        }
 
         await using var bd = await _fabrica.CreateDbContextAsync();
         await using var transaccion = await bd.Database.BeginTransactionAsync();
@@ -507,6 +525,8 @@ public class ServicioPedidos
             {
                 SesionCajaId = sesionCajaId, FormaPago = pago.FormaPago, Monto = pago.Recibido,
                 Referencia = Limpiar(pago.Referencia, 60, "referencia"),
+                TipoTarjeta = pago.FormaPago == FormaPago.Tarjeta ? pago.TipoTarjeta : null,
+                ConCelular = pago.FormaPago == FormaPago.Tarjeta && pago.ConCelular,
             });
         }
 
@@ -517,7 +537,9 @@ public class ServicioPedidos
         bd.Bitacoras.Add(new Bitacora
         {
             UsuarioId = cajeroId, TerminalId = terminalId, Accion = "Cobro",
-            Detalle = $"Pedido {pedido.Folio}: total ${pedido.Total:0.00}, recibido ${recibido:0.00}, cambio ${cambio:0.00}",
+            Detalle = $"Pedido {pedido.Folio}: total ${pedido.Total:0.00}, recibido ${recibido:0.00}, cambio ${cambio:0.00}" +
+                      string.Concat(pagos.Where(p => p.FormaPago == FormaPago.Transferencia)
+                          .Select(p => $". Confirmó en el banco la transferencia de ${p.Recibido:0.00} ({p.Referencia!.Trim()})")),
         });
 
         await bd.SaveChangesAsync();

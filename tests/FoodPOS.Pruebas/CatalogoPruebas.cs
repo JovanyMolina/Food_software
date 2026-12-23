@@ -1,5 +1,6 @@
 using FoodPOS.Data;
 using FoodPOS.Data.Servicios;
+using FoodPOS.Domain;
 using Microsoft.EntityFrameworkCore;
 
 namespace FoodPOS.Pruebas;
@@ -92,5 +93,57 @@ public class CatalogoPruebas
     {
         var mensaje = ErroresBaseDatos.MensajeAmigable(new InvalidOperationException("El precio no puede ser negativo."));
         Assert.Equal("El precio no puede ser negativo.", mensaje);
+    }
+
+    [Fact]
+    public async Task Una_zona_nueva_se_crea_al_escribirla_y_no_se_duplica_por_mayusculas()
+    {
+        var zona = BaseDatosPruebas.Unico("Terraza");
+        var primera = await _bd.Mesas.GuardarMesaAsync(0, BaseDatosPruebas.Unico("T"), $"  {zona}  ", true, null);
+        Assert.Equal(zona, primera.Zona);
+        Assert.Contains(zona, await _bd.Mesas.ObtenerZonasAsync());
+
+        // Escrita distinto: se usa la que ya existe.
+        var segunda = await _bd.Mesas.GuardarMesaAsync(0, BaseDatosPruebas.Unico("T"), zona.ToUpper(), true, null);
+        Assert.Equal(zona, segunda.Zona);
+        var prefijo = BaseDatosPruebas.Unico("Lote");
+        await _bd.Mesas.CrearMesasEnLoteAsync(prefijo, 1, 2, zona.ToLower(), null);
+        Assert.All((await _bd.Mesas.ObtenerMesasAsync(true)).Where(m => m.Nombre.StartsWith(prefijo)), m => Assert.Equal(zona, m.Zona));
+        Assert.Single(await _bd.Mesas.ObtenerZonasAsync(), z => z.Equals(zona, StringComparison.OrdinalIgnoreCase));
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _bd.Mesas.GuardarMesaAsync(0, BaseDatosPruebas.Unico("T"), new string('z', 41), true, null));
+        Assert.Contains("40", error.Message);
+    }
+
+    [Fact]
+    public async Task Una_mesa_libre_se_desactiva_y_se_vuelve_a_activar()
+    {
+        var mesa = await _bd.Mesas.GuardarMesaAsync(0, BaseDatosPruebas.Unico("Mesa"), null, true, null);
+        // Estado que se quedó marcado sin pedido abierto: no debe impedir desactivarla.
+        await using (var bd = await _bd.Fabrica.CreateDbContextAsync())
+            await bd.Mesas.Where(m => m.Id == mesa.Id).ExecuteUpdateAsync(c => c.SetProperty(m => m.Estado, EstadoMesa.Ocupada));
+
+        var inactiva = await _bd.Mesas.GuardarMesaAsync(mesa.Id, mesa.Nombre, null, false, null);
+        Assert.False(inactiva.Activo);
+        Assert.Equal(EstadoMesa.Libre, inactiva.Estado);
+        Assert.DoesNotContain(await _bd.Mesas.ObtenerMesasAsync(false), m => m.Id == mesa.Id);
+        Assert.Contains(await _bd.Mesas.ObtenerMesasAsync(true), m => m.Id == mesa.Id && !m.Activo);
+
+        Assert.True((await _bd.Mesas.GuardarMesaAsync(mesa.Id, mesa.Nombre, null, true, null)).Activo);
+        await using var bd2 = await _bd.Fabrica.CreateDbContextAsync();
+        Assert.True(await bd2.Bitacoras.AnyAsync(b => b.Accion == "DesactivarMesa" && b.Detalle == mesa.Nombre));
+        Assert.True(await bd2.Bitacoras.AnyAsync(b => b.Accion == "ActivarMesa" && b.Detalle == mesa.Nombre));
+    }
+
+    [Fact]
+    public async Task Una_mesa_con_pedido_abierto_no_se_desactiva_y_dice_cual()
+    {
+        var mesa = await _bd.Mesas.GuardarMesaAsync(0, BaseDatosPruebas.Unico("Mesa"), null, true, null);
+        var pedido = await _bd.Pedidos.AbrirPedidoAsync(new DatosPedidoNuevo(TipoPedido.Mesa, mesa.Id), (await _bd.ObtenerMeseroCompartidoAsync()).Id);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => _bd.Mesas.GuardarMesaAsync(mesa.Id, mesa.Nombre, null, false, null));
+        Assert.Contains($"#{pedido.Folio}", error.Message);
+        Assert.Contains(await _bd.Mesas.ObtenerMesasAsync(false), m => m.Id == mesa.Id);
     }
 }

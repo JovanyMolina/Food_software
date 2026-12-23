@@ -62,6 +62,7 @@ public class ContextoPos : DbContext
         convenciones.Properties<EstadoSesionCaja>().HaveConversion<string>().HaveMaxLength(20);
         convenciones.Properties<TipoMovimientoCaja>().HaveConversion<string>().HaveMaxLength(20);
         convenciones.Properties<FormaPago>().HaveConversion<string>().HaveMaxLength(20);
+        convenciones.Properties<TipoTarjeta>().HaveConversion<string>().HaveMaxLength(20);
         convenciones.Properties<TipoMovimientoInventario>().HaveConversion<string>().HaveMaxLength(20);
         convenciones.Properties<EstadoDispositivo>().HaveConversion<string>().HaveMaxLength(20);
 
@@ -229,6 +230,7 @@ public class ContextoPos : DbContext
         modelo.Entity<Pago>(tabla =>
         {
             tabla.Property(p => p.Referencia).HasMaxLength(60);
+            tabla.HasIndex(p => p.Referencia); // buscar un ticket por la terminación de la tarjeta
             tabla.HasOne(p => p.Pedido).WithMany(p => p.Pagos).HasForeignKey(p => p.PedidoId).OnDelete(DeleteBehavior.Restrict);
             tabla.HasOne(p => p.SesionCaja).WithMany().HasForeignKey(p => p.SesionCajaId).OnDelete(DeleteBehavior.Restrict);
             tabla.ToTable(t => t.HasCheckConstraint("ck_pagos_monto", "monto > 0"));

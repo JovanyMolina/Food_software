@@ -71,6 +71,11 @@ public class Pago
     public SesionCaja? SesionCaja { get; set; }
     public FormaPago FormaPago { get; set; }
     public decimal Monto { get; set; }
+    /// <summary>Crédito o débito. Solo en pagos con tarjeta (los anteriores a este dato quedan en null).</summary>
+    public TipoTarjeta? TipoTarjeta { get; set; }
+    /// <summary>Tarjeta en el celular o reloj: los dígitos del voucher no son los de la tarjeta física.</summary>
+    public bool ConCelular { get; set; }
+    /// <summary>Tarjeta: solo la terminación (3 o 4 dígitos), nunca el número completo. Transferencia: quién paga o folio.</summary>
     public string? Referencia { get; set; }
     public DateTime Fecha { get; set; } = DateTime.UtcNow;
 }

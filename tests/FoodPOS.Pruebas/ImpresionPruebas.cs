@@ -261,10 +261,96 @@ public class ImpresionPruebas : IDisposable
         var pedido = await _bd.Pedidos.AbrirPedidoAsync(new DatosPedidoNuevo(TipoPedido.ParaLlevar, null), cajero.Id);
         var renglon = await _bd.Pedidos.AgregarProductoAsync(pedido.Id, producto.Id, 1);
 
-        var resultado = await _bd.Pedidos.CobrarAsync(pedido.Id, sesion.Id, 0, 0, new[] { new PagoCapturado(FormaPago.Tarjeta, 25) }, cajero.Id);
+        var resultado = await _bd.Pedidos.CobrarAsync(pedido.Id, sesion.Id, 0, 0, new[] { new PagoCapturado(FormaPago.Tarjeta, 25, "4321", TipoTarjeta.Debito) }, cajero.Id);
 
         Assert.Equal(new[] { renglon.Id }, resultado.DetallesEnviados);
         Assert.Equal(0, resultado.EfectivoRecibido);
+    }
+
+    [Fact]
+    public async Task CobroConTarjeta_ImprimeCopiaDelClienteYDelNegocio()
+    {
+        var terminal = await TerminalConImpresorasDeArchivoAsync();
+        var cajero = await _bd.ObtenerCajeroCompartidoAsync();
+        var sesion = await AbrirCajaAsync();
+        var producto = await _bd.CrearProductoAsync(controlarInventario: false); // $25
+        var pedido = await _bd.Pedidos.AbrirPedidoAsync(new DatosPedidoNuevo(TipoPedido.ParaLlevar, null), cajero.Id);
+        await _bd.Pedidos.AgregarProductoAsync(pedido.Id, producto.Id, 2);
+        await _bd.Pedidos.CobrarAsync(pedido.Id, sesion.Id, 0, 0,
+            new[] { new PagoCapturado(FormaPago.Tarjeta, 30, "4321", TipoTarjeta.Credito, ConCelular: true), new PagoCapturado(FormaPago.Efectivo, 50) }, cajero.Id);
+
+        Assert.True(await _bd.Impresion.ImprimirTicketCobroAsync(pedido.Id, terminal.Id, new DatosCobroTicket(cajero.Nombre, 80, 30, 50)));
+
+        var tickets = Directory.GetFiles(Path.Combine(_carpeta, "ticket"), "*.txt").Select(File.ReadAllText).ToList();
+        Assert.Equal(2, tickets.Count);
+        var cliente = Assert.Single(tickets, t => t.Contains("*** CLIENTE ***"));
+        var negocio = Assert.Single(tickets, t => t.Contains("*** COPIA DEL NEGOCIO ***"));
+        Assert.All(tickets, t => Assert.Contains("**** 4321", t));
+        Assert.All(tickets, t => Assert.Contains("Pagó con celular o reloj", t));
+        Assert.Contains("Engrapar al voucher", negocio);
+        Assert.DoesNotContain("Engrapar", cliente);
+        // El cajón se abre una sola vez.
+        Assert.Contains("[se abre el cajón]", cliente);
+        Assert.DoesNotContain("[se abre el cajón]", negocio);
+    }
+
+    [Theory]
+    [InlineData("032180000118359719", true)]
+    [InlineData("032180000118359718", false)] // dígito de control
+    [InlineData("03218000011835971", false)]  // faltan dígitos
+    [InlineData("03218000011835971x", false)]
+    public void Clabe_SeRevisaConSuDigitoDeControl(string clabe, bool valida) => Assert.Equal(valida, DatosNegocio.ClabeValida(clabe));
+
+    [Fact]
+    public async Task Transferencia_SeConfirma_ImprimeDosTicketsYSeEncuentra()
+    {
+        var anterior = await _bd.Configuracion.ObtenerNegocioAsync();
+        try
+        {
+            var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                _bd.Configuracion.GuardarNegocioAsync(anterior with { TitularCuenta = "Ana", Clabe = "123" }, null));
+            Assert.Contains("CLABE", error.Message);
+            await _bd.Configuracion.GuardarNegocioAsync(anterior with
+            {
+                Banco = "Banco Prueba", TitularCuenta = "Tacos SA", Clabe = "032 180 000 118 359 719", ClabeEnCuenta = true,
+            }, null);
+
+            var terminal = await TerminalConImpresorasDeArchivoAsync();
+            var cajero = await _bd.ObtenerCajeroCompartidoAsync();
+            var sesion = await AbrirCajaAsync();
+            var producto = await _bd.CrearProductoAsync(controlarInventario: false); // $25
+            var pedido = await _bd.Pedidos.AbrirPedidoAsync(new DatosPedidoNuevo(TipoPedido.ParaLlevar, null), cajero.Id);
+            await _bd.Pedidos.AgregarProductoAsync(pedido.Id, producto.Id, 2);
+
+            await _bd.Impresion.ImprimirCuentaAsync(pedido.Id, terminal.Id);
+            var cuenta = LeerUnico("ticket");
+            Assert.Contains("CLABE: 032 180 000 118 359 719", cuenta);
+            Assert.Contains($"Concepto: Pedido {pedido.Folio}", cuenta);
+            foreach (var archivo in Directory.GetFiles(Path.Combine(_carpeta, "ticket"))) File.Delete(archivo);
+
+            Task Cobrar(string? quien, bool confirmado) => _bd.Pedidos.CobrarAsync(pedido.Id, sesion.Id, 0, 0,
+                new[] { new PagoCapturado(FormaPago.Transferencia, 50, quien, Confirmado: confirmado) }, cajero.Id);
+            Assert.Contains("quién transfirió", (await Assert.ThrowsAsync<InvalidOperationException>(() => Cobrar(" ", true))).Message);
+            Assert.Contains("ya viste el dinero", (await Assert.ThrowsAsync<InvalidOperationException>(() => Cobrar("Rosa Díaz", false))).Message);
+            await Cobrar("Rosa Díaz", true);
+
+            await _bd.Impresion.ImprimirTicketCobroAsync(pedido.Id, terminal.Id, new DatosCobroTicket(cajero.Nombre, 50, 0, 0));
+            var tickets = Directory.GetFiles(Path.Combine(_carpeta, "ticket"), "*.txt").Select(File.ReadAllText).ToList();
+            Assert.Equal(2, tickets.Count);
+            var copia = Assert.Single(tickets, t => t.Contains("COPIA DEL NEGOCIO"));
+            Assert.Contains("Transferencia (Rosa Díaz)", copia);
+            Assert.DoesNotContain("voucher", copia);
+            Assert.All(tickets, t => Assert.DoesNotContain("CLABE", t)); // ya está pagado
+
+            var ayer = DateOnly.FromDateTime(DateTime.Today.AddDays(-1));
+            var manana = DateOnly.FromDateTime(DateTime.Today.AddDays(1));
+            var encontrado = Assert.Single(await _bd.Reportes.BuscarTicketsAsync(ayer, manana, referencia: "rosa d"));
+            Assert.Equal((pedido.Id, "Transferencia Rosa Díaz"), (encontrado.PedidoId, encontrado.FormaPago));
+        }
+        finally
+        {
+            await _bd.Configuracion.GuardarNegocioAsync(anterior, null);
+        }
     }
 
     [Fact]
@@ -302,5 +388,43 @@ public class ImpresionPruebas : IDisposable
         Assert.Contains($"TURNO #{sesion.Id}", textoCorte);
         Assert.Contains("CUADRA", textoCorte);
         Assert.Contains("Firma cajero", textoCorte);
+    }
+
+    [Fact]
+    public async Task CorteDelCajero_NoLlevaVentasNiEsperadoNiDiferencia()
+    {
+        var terminal = await TerminalConImpresorasDeArchivoAsync();
+        var cajero = await _bd.ObtenerCajeroCompartidoAsync();
+        var sesion = await AbrirCajaAsync();
+        var producto = await _bd.CrearProductoAsync(controlarInventario: false);
+        var pedido = await _bd.Pedidos.AbrirPedidoAsync(new DatosPedidoNuevo(TipoPedido.ParaLlevar, null), cajero.Id);
+        await _bd.Pedidos.AgregarProductoAsync(pedido.Id, producto.Id, 1);
+        await _bd.Pedidos.CobrarAsync(pedido.Id, sesion.Id, 0, 0, new[] { new PagoCapturado(FormaPago.Tarjeta, 25, "1111", TipoTarjeta.Debito) }, cajero.Id);
+        // Una entrada de $37: esperado $137, contado $100, faltante $37.
+        await _bd.Caja.RegistrarMovimientoAsync(sesion.Id, TipoMovimientoCaja.Entrada, 37, "Cambio", cajero.Id);
+        var completo = await _bd.Caja.CerrarSesionAsync(sesion.Id, new[] { new LineaArqueo(100, 1) }, cajero.Id, null, vouchers: 20);
+        Assert.Equal(-37, completo.Diferencia);
+        Assert.Equal(-5, completo.TarjetaDiferencia);
+
+        var corte = completo.ParaCajero();
+        Assert.Equal(0, corte.EfectivoEsperado);
+        Assert.Null(corte.Diferencia);
+        Assert.Equal(0, corte.TarjetaEsperado);
+        Assert.Null(corte.TarjetaDiferencia);
+        Assert.Empty(corte.VentasPorTipoTarjeta);
+        Assert.Empty(corte.VentasPorFormaPago);
+        Assert.Empty(corte.VentasPorCategoria);
+
+        Assert.True(await _bd.Impresion.ImprimirCorteAsync(corte, terminal.Id));
+        var texto = LeerUnico("ticket");
+        Assert.Contains("Efectivo contado", texto);
+        Assert.Contains("Suma de vouchers", texto);
+        Assert.Contains("ARQUEO", texto);
+        Assert.Contains("Firma cajero", texto);
+        foreach (var oculto in new[] { "Esperado", "FALTANTE", "SOBRANTE", "CUADRA", "VENTAS", "137.00", "$25.00", "Débito" })
+            Assert.DoesNotContain(oculto, texto, StringComparison.OrdinalIgnoreCase);
+
+        // El administrador lo sigue viendo completo en el historial.
+        Assert.Equal(-37, (await _bd.Caja.ObtenerReporteAsync(sesion.Id)).Diferencia);
     }
 }

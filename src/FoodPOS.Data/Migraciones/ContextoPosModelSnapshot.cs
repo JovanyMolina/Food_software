@@ -920,6 +920,10 @@ namespace FoodPOS.Data.Migraciones
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("ConCelular")
+                        .HasColumnType("boolean")
+                        .HasColumnName("con_celular");
+
                     b.Property<DateTime>("Fecha")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("fecha");
@@ -948,11 +952,19 @@ namespace FoodPOS.Data.Migraciones
                         .HasColumnType("integer")
                         .HasColumnName("sesion_caja_id");
 
+                    b.Property<string>("TipoTarjeta")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("tipo_tarjeta");
+
                     b.HasKey("Id")
                         .HasName("pk_pagos");
 
                     b.HasIndex("PedidoId")
                         .HasDatabaseName("ix_pagos_pedido_id");
+
+                    b.HasIndex("Referencia")
+                        .HasDatabaseName("ix_pagos_referencia");
 
                     b.HasIndex("SesionCajaId")
                         .HasDatabaseName("ix_pagos_sesion_caja_id");
@@ -1410,6 +1422,16 @@ namespace FoodPOS.Data.Migraciones
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)")
                         .HasColumnName("observaciones");
+
+                    b.Property<decimal?>("TarjetaContado")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("tarjeta_contado");
+
+                    b.Property<decimal?>("TarjetaEsperado")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("tarjeta_esperado");
 
                     b.Property<int>("UsuarioAperturaId")
                         .HasColumnType("integer")

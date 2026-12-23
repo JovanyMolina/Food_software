@@ -136,7 +136,8 @@ public class ServicioCaja
         {
             var disponible = await CalcularEfectivoEsperadoAsync(bd, sesion);
             if (monto > disponible)
-                throw new InvalidOperationException($"No hay suficiente efectivo en caja. Disponible: ${disponible:#,0.00}.");
+                // Sin decir cuánto hay: el cajero no debe saberlo antes de contar.
+                throw new InvalidOperationException("No hay suficiente efectivo en caja para ese retiro.");
         }
 
         var movimiento = new MovimientoCaja
@@ -168,9 +169,11 @@ public class ServicioCaja
     /// Corte Z: se captura el arqueo (conteo físico), se calcula la diferencia y el turno queda cerrado.
     /// </summary>
     /// <param name="arqueo">Cantidad de piezas por denominación (las que vengan en 0 se pueden omitir).</param>
+    /// <param name="vouchers">Suma de los vouchers de la terminal; null si no se capturó.</param>
     public async Task<ReporteCorte> CerrarSesionAsync(int sesionId, IEnumerable<LineaArqueo> arqueo, int usuarioId,
-        string? observaciones, int? terminalId = null)
+        string? observaciones, int? terminalId = null, decimal? vouchers = null)
     {
+        if (vouchers < 0) throw new InvalidOperationException("El total de los vouchers no puede ser negativo.");
         var lineas = arqueo.Where(a => a.Cantidad != 0).ToList();
         if (lineas.Any(a => a.Cantidad < 0)) throw new InvalidOperationException("Las cantidades del arqueo no pueden ser negativas.");
         if (lineas.Any(a => !Denominaciones.Contains(a.Denominacion))) throw new InvalidOperationException("Hay una denominación no válida.");
@@ -186,6 +189,10 @@ public class ServicioCaja
         sesion.EfectivoEsperado = esperado;
         sesion.EfectivoContado = contado;
         sesion.Diferencia = contado - esperado;
+        var tarjeta = await bd.Pagos.Where(p => p.SesionCajaId == sesion.Id && p.FormaPago == FormaPago.Tarjeta)
+            .SumAsync(p => (decimal?)p.Monto) ?? 0;
+        sesion.TarjetaEsperado = tarjeta;
+        sesion.TarjetaContado = vouchers;
         sesion.Observaciones = string.IsNullOrWhiteSpace(observaciones) ? null : observaciones.Trim();
         sesion.UsuarioCierreId = usuarioId;
         sesion.FechaCierre = DateTime.UtcNow;
@@ -196,7 +203,8 @@ public class ServicioCaja
         bd.Bitacoras.Add(new Bitacora
         {
             UsuarioId = usuarioId, TerminalId = terminalId, Accion = "CorteZ",
-            Detalle = $"Turno {sesion.Id}: esperado ${esperado:0.00}, contado ${contado:0.00}, diferencia ${contado - esperado:0.00}",
+            Detalle = $"Turno {sesion.Id}: esperado ${esperado:0.00}, contado ${contado:0.00}, diferencia ${contado - esperado:0.00}" +
+                      (vouchers is null ? "" : $". Tarjeta: sistema ${tarjeta:0.00}, vouchers ${vouchers:0.00}"),
         });
         await bd.SaveChangesAsync();
         await transaccion.CommitAsync();
@@ -238,7 +246,7 @@ public class ServicioCaja
                 s.Id, s.Caja!.Nombre, s.UsuarioApertura!.Nombre, s.FechaApertura,
                 s.UsuarioCierre != null ? s.UsuarioCierre.Nombre : null, s.FechaCierre, s.Estado, s.FondoInicial,
                 bd.Pagos.Where(p => p.SesionCajaId == s.Id).Sum(p => (decimal?)p.Monto) ?? 0,
-                s.EfectivoEsperado, s.EfectivoContado, s.Diferencia))
+                s.EfectivoEsperado, s.EfectivoContado, s.Diferencia, s.TarjetaContado - s.TarjetaEsperado))
             .ToListAsync();
     }
 
@@ -329,6 +337,12 @@ public class ServicioCaja
             EfectivoContado = sesion.EfectivoContado,
             Diferencia = sesion.Diferencia,
             Observaciones = sesion.Observaciones,
+
+            TarjetaEsperado = sesion.TarjetaEsperado ?? pagos.Where(p => p.FormaPago == FormaPago.Tarjeta).Sum(p => p.Monto),
+            TarjetaContado = sesion.TarjetaContado,
+            VentasPorTipoTarjeta = pagos.Where(p => p.FormaPago == FormaPago.Tarjeta).GroupBy(p => p.TipoTarjeta)
+                .Select(g => new VentaPorTipoTarjeta(g.Key, g.Count(), g.Sum(p => p.Monto)))
+                .OrderBy(v => v.Tipo is null).ThenBy(v => v.Tipo).ToList(),
 
             VentasPorFormaPago = pagos.GroupBy(p => p.FormaPago)
                 .Select(g => new VentaPorFormaPago(g.Key, g.Count(), g.Sum(p => p.Monto)))

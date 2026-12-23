@@ -16,7 +16,9 @@ namespace FoodPOS.Pruebas;
 /// </summary>
 public class BaseDatosPruebas : IAsyncLifetime
 {
-    public const string NombreBase = "foot_software_pruebas";
+    /// <summary>Con la variable FOODPOS_PRUEBAS_PARTE cada corrida usa su propia base, para correr partes de las pruebas a la vez.</summary>
+    public static readonly string NombreBase = Environment.GetEnvironmentVariable("FOODPOS_PRUEBAS_PARTE") is { Length: > 0 } parte
+        ? $"foot_software_{parte}_pruebas" : "foot_software_pruebas";
 
     public IDbContextFactory<ContextoPos> Fabrica { get; }
     public ServicioInventario Inventario { get; }

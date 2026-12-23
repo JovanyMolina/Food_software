@@ -52,7 +52,8 @@
                 <DataGridTextColumn Header="Ventas" Binding="{Binding Ventas}" Width="110"/>
                 <DataGridTextColumn Header="Esperado" Binding="{Binding Esperado}" Width="110"/>
                 <DataGridTextColumn Header="Contado" Binding="{Binding Contado}" Width="110"/>
-                <DataGridTextColumn Header="Diferencia" Binding="{Binding Diferencia}" Width="110"/>
+                <DataGridTextColumn Header="Dif. efectivo" Binding="{Binding Diferencia}" Width="110"/>
+                <DataGridTextColumn Header="Dif. tarjeta" Binding="{Binding DiferenciaTarjeta}" Width="110"/>
             </DataGrid.Columns>
         </DataGrid>
     </DockPanel>

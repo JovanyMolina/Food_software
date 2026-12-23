@@ -40,6 +40,33 @@
                     </StackPanel>
                 </Border>
 
+                <!-- ===== Cuenta para transferencias (todas las PCs) ===== -->
+                <Border Style="{StaticResource TarjetaBlanca}" Margin="0,0,0,16">
+                    <StackPanel>
+                        <TextBlock Text="Cuenta para transferencias (opcional)" Style="{StaticResource Subtitulo}"/>
+                        <TextBlock Text="El cajero la ve al cobrar con transferencia, para dictarla o enseñarla al cliente. Solo un administrador puede cambiarla."
+                                   Foreground="{StaticResource TextoGris}" FontSize="13" TextWrapping="Wrap"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="16"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Banco" Style="{StaticResource Etiqueta}"/>
+                                <TextBox x:Name="TxtBanco" Style="{StaticResource CampoTexto}" MaxLength="40"/>
+                                <TextBlock Text="CLABE (18 dígitos)" Style="{StaticResource Etiqueta}"/>
+                                <TextBox x:Name="TxtClabe" Style="{StaticResource CampoTexto}" MaxLength="26"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Titular" Style="{StaticResource Etiqueta}"/>
+                                <TextBox x:Name="TxtTitular" Style="{StaticResource CampoTexto}" MaxLength="80"/>
+                                <CheckBox x:Name="ChkClabeEnCuenta" Content="Imprimirla en la cuenta que se lleva a la mesa" Style="{StaticResource Casilla}" Margin="0,30,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
                 <!-- ===== Impresoras de esta PC ===== -->
                 <Border Style="{StaticResource TarjetaBlanca}">
                     <StackPanel>

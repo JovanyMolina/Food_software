@@ -21,6 +21,33 @@ public class ReportesPruebas
     }
 
     [Fact]
+    public async Task Tarjeta_SeGuardaCon3o4Digitos_YSeEncuentraDeLasDosFormas()
+    {
+        var cajero = await _bd.ObtenerCajeroCompartidoAsync();
+        var caja = await _bd.Caja.GuardarCajaAsync(0, BaseDatosPruebas.Unico("Caja"), null, true, null);
+        var sesion = await _bd.Caja.AbrirSesionAsync(caja.Id, 0, cajero.Id);
+        var producto = await _bd.CrearProductoAsync(controlarInventario: false); // $25
+        async Task<int> CobrarAsync(string digitos, bool celular)
+        {
+            var pedido = await _bd.Pedidos.AbrirPedidoAsync(new DatosPedidoNuevo(TipoPedido.ParaLlevar, null), cajero.Id);
+            await _bd.Pedidos.AgregarProductoAsync(pedido.Id, producto.Id, 1);
+            await _bd.Pedidos.CobrarAsync(pedido.Id, sesion.Id, 0, 0,
+                new[] { new PagoCapturado(FormaPago.Tarjeta, 25, digitos, TipoTarjeta.Credito, ConCelular: celular) }, cajero.Id);
+            return pedido.Id;
+        }
+        var tres = await CobrarAsync("864", celular: false);
+        var cuatro = await CobrarAsync("5864", celular: true);
+        var otra = await CobrarAsync("9864", celular: false);
+
+        async Task<List<int>> BuscarAsync(string texto) =>
+            (await _bd.Reportes.BuscarTicketsAsync(Hoy, Hoy, referencia: texto)).Select(t => t.PedidoId).Order().ToList();
+        Assert.Equal(new[] { tres, cuatro, otra }, await BuscarAsync("864"));
+        Assert.Equal(new[] { tres, cuatro }, await BuscarAsync("5864")); // la de 3 podría ser esa; la 9864 no
+        Assert.Empty(await BuscarAsync("64"));
+        Assert.Contains(await _bd.Reportes.BuscarTicketsAsync(Hoy, Hoy, referencia: "5864"), t => t.FormaPago == "Crédito 5864 (celular)");
+    }
+
+    [Fact]
     public async Task Ventas_SumanLoCobradoDeHoy_PorFormaDePagoCategoriaYProducto()
     {
         var antes = await _bd.Reportes.ObtenerVentasAsync(Hoy, Hoy);
@@ -37,7 +64,7 @@ public class ReportesPruebas
         // Pedido 2: 1 × $25 + $5 de propina, con tarjeta.
         var dos = await _bd.Pedidos.AbrirPedidoAsync(new DatosPedidoNuevo(TipoPedido.Domicilio, null, "Beto", "3312345678", "Calle 5 #10"), cajero.Id);
         await _bd.Pedidos.AgregarProductoAsync(dos.Id, producto.Id, 1);
-        await _bd.Pedidos.CobrarAsync(dos.Id, sesion.Id, 0, 5, new[] { new PagoCapturado(FormaPago.Tarjeta, 30, "1234") }, cajero.Id);
+        await _bd.Pedidos.CobrarAsync(dos.Id, sesion.Id, 0, 5, new[] { new PagoCapturado(FormaPago.Tarjeta, 30, "1234", TipoTarjeta.Debito) }, cajero.Id);
 
         // Pedido 3: cancelado (no suma).
         var tres = await _bd.Pedidos.AbrirPedidoAsync(new DatosPedidoNuevo(TipoPedido.ParaLlevar, null, "Caro"), cajero.Id);
